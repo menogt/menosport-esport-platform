@@ -67,6 +67,15 @@ button { font: inherit; }
 .header-login { height: 37px; border-color: rgba(235, 241, 228, 0.2); color: #e9ebe6; background: transparent; font-size: 12px; padding: 0 13px; gap: 7px; }
 .header-login:hover { border-color: var(--arena-lime); color: var(--arena-lime); background: transparent; }
 .menu-button { display: none; }
+.header-account { height: 37px; display: inline-flex; align-items: center; gap: 8px; padding: 0 10px 0 4px; border: 1px solid rgba(235, 241, 228, 0.2); border-radius: 999px; background: transparent; color: #e9ebe6; font-size: 12px; font-weight: 600; cursor: pointer; transition: border-color 180ms ease, color 180ms ease; }
+.header-account:hover, .header-account[data-state="open"] { border-color: var(--arena-lime); color: var(--arena-lime); }
+.header-account--pending { width: 37px; padding: 0; border-color: rgba(235, 241, 228, 0.1); background: linear-gradient(90deg, rgba(255,255,255,0.03), rgba(255,255,255,0.08), rgba(255,255,255,0.03)); background-size: 200% 100%; animation: header-account-shimmer 1.4s linear infinite; }
+@keyframes header-account-shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+.header-account__avatar { width: 28px; height: 28px; border-radius: 999px; border: 1px solid rgba(216, 255, 98, 0.45); }
+.header-account__fallback { background: var(--arena-lime); color: #0b0d0e; font-size: 10px; font-weight: 900; letter-spacing: 0.04em; }
+.header-account__name { max-width: 96px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.header-account__chevron { color: #98a09a; }
+.main-nav__account { display: none; }
 
 .hero-section { --arena-pointer-x: 0; --arena-pointer-y: 0; min-height: 100dvh; padding: 76px 0 26px; position: relative; display: flex; flex-direction: column; justify-content: center; background: radial-gradient(circle at 73% 44%, rgba(161, 202, 92, 0.08), transparent 28%), #0b0d0e; isolation: isolate; }
 .hero-grid { position: absolute; inset: 0; z-index: -3; opacity: 0.42; background-image: linear-gradient(rgba(215, 255, 98, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(215, 255, 98, 0.05) 1px, transparent 1px); background-size: 72px 72px; mask-image: linear-gradient(90deg, black, transparent 90%); }
@@ -258,6 +267,9 @@ h2 { margin: 0; color: #e5eae3; font-family: var(--arena-display); font-size: cl
   .main-nav--open { display: flex; }
   .main-nav a { padding: 14px 0; border-bottom: 1px solid rgba(235, 241, 228, 0.06); }
   .header-search, .header-bell, .header-login { display: none; }
+  .header-account__name, .header-account__chevron { display: none; }
+  .header-account { padding: 0 4px; gap: 0; }
+  .main-nav__account { display: contents; }
   .menu-button { display: grid; }
   .hero-section { padding-top: 66px; }
   .hero-content { padding-top: 54px; }

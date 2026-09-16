@@ -13,6 +13,8 @@ import TeamDashboard from "@/pages/TeamDashboard";
 import TournamentCreatePage from "@/pages/TournamentCreatePage";
 import AdminDisputesPage from "@/pages/AdminDisputesPage";
 import LoginPage from "@/pages/LoginPage";
+import AuthCallbackPage from "@/pages/AuthCallbackPage";
+import ResetPasswordPage from "@/pages/ResetPasswordPage";
 import Phase3Page from "@/pages/Phase3Page";
 import Phase4Page from "@/pages/Phase4Page";
 import { Route, Switch } from "wouter";
@@ -23,7 +25,10 @@ function Router() {
   return (
     <Switch>
       <Route path="/" component={Home} />
-      <Route path="/login" component={LoginPage} />
+      <Route path="/login">{() => <LoginPage />}</Route>
+      <Route path="/register">{() => <LoginPage initialMode="signup" />}</Route>
+      <Route path="/auth/callback" component={AuthCallbackPage} />
+      <Route path="/auth/reset" component={ResetPasswordPage} />
       <Route path="/tournaments/live" component={Phase3Page} />
       <Route path="/games" component={Phase3Page} />
       <Route path="/clans/:slug" component={ClanProfilePage} />

@@ -1,8 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowUpRight, LayoutDashboard, Menu, X } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { useAuth } from "@/_core/hooks/useAuth";
+import { Menu, X } from "lucide-react";
+import { AccountMenu, MobileAccountLinks } from "@/components/site/AccountMenu";
 
 export const PUBLIC_NAV = [
   { label: "Tournaments", href: "/tournaments" },
@@ -17,7 +16,7 @@ export const PUBLIC_NAV = [
 export function Logo() {
   return (
     <Link href="/" className="brand-mark" aria-label="Meno Arena home">
-      <span className="brand-mark__symbol"><span /></span>
+      <img src="/logo.svg" alt="" width={28} height={28} className="h-7 w-7 rounded-md" />
       <span className="brand-mark__type">MENO<span>ARENA</span></span>
     </Link>
   );
@@ -26,7 +25,6 @@ export function Logo() {
 export function SiteHeader({ actions }: { actions?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [location] = useLocation();
-  const { isAuthenticated, loading } = useAuth();
 
   return (
     <header className="site-header">
@@ -38,18 +36,13 @@ export function SiteHeader({ actions }: { actions?: ReactNode }) {
               {item.label}
             </Link>
           ))}
+          <div className="main-nav__account">
+            <MobileAccountLinks onNavigate={() => setOpen(false)} />
+          </div>
         </nav>
         <div className="header-actions">
           {actions}
-          {!loading && isAuthenticated ? (
-            <Button className="header-login" variant="outline" asChild>
-              <Link href="/dashboard/player"><LayoutDashboard size={15} /> Dashboard</Link>
-            </Button>
-          ) : (
-            <Button className="header-login" variant="outline" asChild>
-              <Link href="/login">Sign in <ArrowUpRight size={15} /></Link>
-            </Button>
-          )}
+          <AccountMenu />
           <button className="menu-button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(value => !value)}>
             {open ? <X size={20} /> : <Menu size={20} />}
           </button>

@@ -2,21 +2,17 @@ import { useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowUpRight,
-  Bell,
   ChevronRight,
   CircleDot,
   Command,
-  Menu,
   Play,
-  Search,
   Shield,
   Sparkles,
   Trophy,
   Users,
-  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { toast } from "sonner";
+import { SiteHeader } from "@/components/site/PublicLayout";
 import ParallaxHeroArt from "@/components/ParallaxHeroArt";
 import ParallaxGameCard from "@/components/ParallaxGameCard";
 import { ScrollReveal, ShimmerLine } from "@/components/VisualEffects";
@@ -88,34 +84,6 @@ function Logo() {
   );
 }
 
-function Header() {
-  const [open, setOpen] = useState(false);
-  const nav = [
-    { label: "Tournaments", href: "/tournaments/live" },
-    { label: "Games", href: "/games" },
-    { label: "Teams", href: "/clans" },
-    { label: "Clans", href: "/clans" },
-    { label: "Media", href: "/media" },
-  ];
-
-  return (
-    <header className="site-header">
-      <div className="header-inner">
-        <Logo />
-        <nav className={`main-nav ${open ? "main-nav--open" : ""}`} aria-label="Primary navigation">
-          {nav.map((item) => <Link key={item.label} href={item.href} onClick={() => setOpen(false)}>{item.label}</Link>)}
-        </nav>
-        <div className="header-actions">
-          <button className="icon-button header-search" aria-label="Search" onClick={() => toast.message("Search is being connected to the tournament and clan index.")}><Search size={17} /></button>
-          <button className="icon-button header-bell" aria-label="Notifications" onClick={() => toast.message("Open the live room to review your current alerts.")}><Bell size={17} /><i /></button>
-          <Button className="header-login" variant="outline" onClick={() => { window.location.href = "/login"; }}>Sign in <ArrowUpRight size={15} /></Button>
-          <button className="menu-button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen((value) => !value)}>{open ? <X size={20} /> : <Menu size={20} />}</button>
-        </div>
-      </div>
-    </header>
-  );
-}
-
 function Hero() {
   return (
     <section className="hero-section">
@@ -168,5 +136,5 @@ function SponsorSection() {
 }
 
 export default function Home() {
-  return <div className="app-shell"><Header /><main><Hero /><LiveTicker /><ScrollReveal><TournamentSection /></ScrollReveal><ScrollReveal delay={60}><LiveMatches /></ScrollReveal><ScrollReveal delay={90}><GameSection /></ScrollReveal><ScrollReveal delay={120}><LeaderboardSection /></ScrollReveal><ScrollReveal delay={150}><SponsorSection /></ScrollReveal><ScrollReveal delay={180}><section className="final-cta" id="how-it-works"><div className="page-shell final-cta__inner"><div><SectionLabel>05 / Your move</SectionLabel><h2>There’s a bracket<br /><span>with your name on it.</span></h2></div><Button className="button-primary" asChild><Link href="/profile">Create your profile <ArrowUpRight size={16} /></Link></Button></div></section></ScrollReveal></main><footer className="site-footer"><div className="page-shell site-footer__inner"><Logo /><span>Competition, organized.</span><div className="footer-links"><a href="#how-it-works">About</a><Link href="/tournaments/live">Rules</Link><Link href="/sponsors">Sponsors</Link><a href="mailto:hello@menoarena.gg">Contact</a></div><span className="footer-copy">© 2024 Meno Arena</span></div></footer></div>;
+  return <div className="app-shell"><SiteHeader /><main><Hero /><LiveTicker /><ScrollReveal><TournamentSection /></ScrollReveal><ScrollReveal delay={60}><LiveMatches /></ScrollReveal><ScrollReveal delay={90}><GameSection /></ScrollReveal><ScrollReveal delay={120}><LeaderboardSection /></ScrollReveal><ScrollReveal delay={150}><SponsorSection /></ScrollReveal><ScrollReveal delay={180}><section className="final-cta" id="how-it-works"><div className="page-shell final-cta__inner"><div><SectionLabel>05 / Your move</SectionLabel><h2>There’s a bracket<br /><span>with your name on it.</span></h2></div><Button className="button-primary" asChild><Link href="/profile">Create your profile <ArrowUpRight size={16} /></Link></Button></div></section></ScrollReveal></main><footer className="site-footer"><div className="page-shell site-footer__inner"><Logo /><span>Competition, organized.</span><div className="footer-links"><a href="#how-it-works">About</a><Link href="/tournaments/live">Rules</Link><Link href="/sponsors">Sponsors</Link><a href="mailto:hello@menoarena.gg">Contact</a></div><span className="footer-copy">© 2024 Meno Arena</span></div></footer></div>;
 }

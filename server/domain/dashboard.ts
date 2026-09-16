@@ -165,6 +165,15 @@ export async function playerDashboard(viewer: Viewer) {
   };
 }
 
+/** Handles are stored upper-cased; a sign-up form can ask before the account exists. */
+export async function isHandleAvailable(handle: string) {
+  const normalized = handle.trim().toUpperCase();
+  if (!hasDb()) return { handle: normalized, available: true, checked: false };
+  const { count, error } = await db().from("player_profiles").select("id", { count: "exact", head: true }).eq("handle", normalized);
+  if (error) fail(error, "Handle lookup failed");
+  return { handle: normalized, available: (count ?? 0) === 0, checked: true };
+}
+
 export async function updateProfile(viewer: Viewer, input: { handle: string; bio?: string; region?: string; primaryGame?: string; avatarUrl?: string; bannerUrl?: string; socials?: ProfileSocials }) {
   if (!hasDb()) return updatePlayerProfile({ userId: viewer.id, handle: input.handle, bio: input.bio, region: input.region, primaryGame: input.primaryGame });
   const existing = await db().from("player_profiles").select("socials").eq("user_id", viewer.id).maybeSingle();

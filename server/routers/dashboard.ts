@@ -1,11 +1,15 @@
 import { z } from "zod";
-import { protectedProcedure, router } from "../_core/trpc";
-import { playerDashboard, updateProfile } from "../domain/dashboard";
+import { protectedProcedure, publicProcedure, router } from "../_core/trpc";
+import { isHandleAvailable, playerDashboard, updateProfile } from "../domain/dashboard";
 
 const url = z.string().trim().url().max(500);
 
 export const dashboardRouter = router({
   player: protectedProcedure.query(({ ctx }) => playerDashboard(ctx.user)),
+
+  handleAvailable: publicProcedure
+    .input(z.object({ handle: z.string().trim().min(2).max(24) }))
+    .query(({ input }) => isHandleAvailable(input.handle)),
 
   updateProfile: protectedProcedure
     .input(z.object({

@@ -103,7 +103,8 @@ export function useAuth(options?: UseAuthOptions) {
     if (redirectPath) {
       window.location.href = redirectPath;
     } else if (window.location.pathname !== "/login") {
-      window.location.href = "/login";
+      const next = window.location.pathname + window.location.search;
+      window.location.href = `/login?next=${encodeURIComponent(next)}`;
     }
   }, [
     redirectOnUnauthenticated,

@@ -10,15 +10,32 @@ describe("interactive control audit", () => {
     expect(home).toContain('href="/tournaments/live"');
     expect(home).toContain('href="/clans"');
     expect(home).toContain('href="/profile"');
-    expect(home).toContain("toast.message");
+    expect(home).toContain("<SiteHeader />");
+    const accountMenu = read("client/src/components/site/AccountMenu.tsx");
+    expect(accountMenu).toContain('href="/dashboard/player"');
+    expect(accountMenu).toContain('href="/profile"');
+    expect(accountMenu).toContain("loginHref(location)");
   });
 
-  it("keeps sponsor and Phase 3 media actions interactive", () => {
+  it("keeps sponsor, media, and game hub actions interactive", () => {
     const sponsorBanner = read("client/src/components/SponsorBanner.tsx");
-    const phase3 = read("client/src/pages/Phase3Page.tsx");
+    const media = read("client/src/pages/MediaPage.tsx");
+    const gameHub = read("client/src/pages/GameHubPage.tsx");
+    const matchCard = read("client/src/components/cards/MatchCard.tsx");
+    const clanCard = read("client/src/components/cards/ClanCard.tsx");
+    // Sponsor CTA opens the campaign URL when one exists and never dead-ends otherwise.
+    expect(sponsorBanner).toContain("campaign.ctaUrl");
     expect(sponsorBanner).toContain("onClick");
-    expect(phase3).toContain("setActiveMedia(item)");
-    expect(phase3).toContain("/clans/${clan.slug}");
-    expect(phase3).toContain("/matches/${match.id}");
+    // Media grid opens a lightbox backed by media.byId with a like action.
+    expect(media).toContain("setActiveMedia(item)");
+    expect(media).toContain("trpc.media.byId.useQuery");
+    expect(media).toContain("trpc.media.toggleLike.useMutation");
+    // Game hub sections link through to team, clan, match, and media routes.
+    expect(gameHub).toContain("/teams/${row.id}");
+    expect(gameHub).toContain("<ClanCard");
+    expect(clanCard).toContain("/clans/${clan.id}");
+    expect(gameHub).toContain("<MatchCard");
+    expect(matchCard).toContain("/matches/${match.id}");
+    expect(gameHub).toContain("/media?item=${item.id}");
   });
 });
