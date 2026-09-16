@@ -28,7 +28,7 @@ was changed.
 - Local only, git-ignored: `.env` with VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, JWT_SECRET (no service
   role key, so reads use the demo dataset). `.claude/launch.json` starts `pnpm dev` on port 3000.
 
-### Next steps, in order
+### Next steps, in order (steps 1-4 DONE later the same day: routes wired, Phase pages deleted, tsc 0 errors, build ok, routes browser-checked)
 1. Wire routes in `client/src/App.tsx` (keep `/tournaments/new` above `/tournaments/:id`):
    ```
    /tournaments, /tournaments/live -> TournamentsPage
