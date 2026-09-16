@@ -2847,3 +2847,6 @@
 - [x] Audit the current animation and scroll systems across Meno Arena’s public surfaces.
 - [x] Define and implement a cohesive motion language for hero, navigation, live signals, cards, and scroll depth.
 - [x] Add reduced-motion-safe behavior and validate desktop/mobile performance and interaction quality: 34 Vitest tests, TypeScript, production build, desktop/mobile motion review, and current-log inspection pass; only historical errors remain in retained logs.
+
+- [ ] Create a comprehensive `BUILD_DOCUMENTATION.md` explaining the Meno Arena architecture, implementation phases, and operations.
+- [ ] Package the full source code as `meno-arena-source.zip` for the user.

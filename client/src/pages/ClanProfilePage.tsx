@@ -1,21 +1,221 @@
-import { BrandMark } from "@/components/BrandMark";
-import { Badge } from "@/components/ui/badge";
+import { Link, useParams } from "wouter";
+import { toast } from "sonner";
+import { ArrowLeft, BadgeCheck, Heart, HeartOff, Settings2, Shield, Swords, Trophy, Users } from "lucide-react";
+import { formatCents, ordinal } from "@shared/arena";
+import PublicLayout from "@/components/site/PublicLayout";
+import { EmptyState, ErrorNotice, Panel, SkeletonBlock, Stat } from "@/components/site/Primitives";
+import { ClanEmblem } from "@/components/cards/ClanCard";
+import { TeamCard } from "@/components/cards/TeamCard";
+import { GameThumb } from "@/components/GameThumb";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ChevronRight, Crown, Radio, ShieldCheck, Trophy, UsersRound } from "lucide-react";
-import { Link, useRoute } from "wouter";
+import { LineupLockBadge, PersonAvatar, RoleBadge, SocialLinksRow, compactNumber, formatDate, parseClanSlug } from "@/components/orgs/OrgShared";
+import { trpc } from "@/lib/trpc";
+import { useAuth } from "@/_core/hooks/useAuth";
 
-const clanProfiles = {
-  ast: { name: "Astra Forge", tag: "AST", rank: "01", rating: "8,420", streak: "+412", color: "lime", image: "/manus-storage/meno-tactical-keyart_59e83184.jpg", motto: "Forged for the final round.", record: "34W — 08L", members: ["Mira Vex", "Kane Sol", "Vanta", "Luma", "Nox"] },
-  orb: { name: "Orbit Syndicate", tag: "ORB", rank: "02", rating: "7,960", streak: "+188", color: "fuchsia", image: "/manus-storage/meno-strategy-keyart_8f9b39ce.jpg", motto: "Every rotation has a reason.", record: "31W — 10L", members: ["Arlo", "Axiom", "Piper", "Kite", "Rook"] },
-  k7: { name: "Kairo Seven", tag: "K7", rank: "03", rating: "7,540", streak: "+96", color: "sky", image: "/manus-storage/meno-arena-keyart_ca264d4a.jpg", motto: "Seven signals. One finish.", record: "29W — 11L", members: ["Kairo", "Moth", "Sora", "Jett", "Yen"] },
-  nox: { name: "Nox Division", tag: "NOX", rank: "04", rating: "7,215", streak: "−24", color: "orange", image: "/manus-storage/meno-media-relay_42538009.jpg", motto: "Quiet on comms. Loud on scoreboards.", record: "26W — 13L", members: ["Nox", "Crow", "Rune", "Vale", "Fenn"] },
-} as const;
+type Achievement = { id: number; title: string; placement: number | null; prizeCents: number; achievedAt: Date | string | null; tournamentId: number | null };
+type Sponsor = { id: number; name: string; mark?: string | null; logoUrl?: string | null; websiteUrl?: string | null; tier?: string | null };
 
 export default function ClanProfilePage() {
-  const [, params] = useRoute("/clans/:slug");
-  const profile = clanProfiles[(params?.slug ?? "") as keyof typeof clanProfiles];
+  const params = useParams<{ slug: string }>();
+  const lookup = parseClanSlug(params.slug);
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const utils = trpc.useUtils();
+  const clanQuery = trpc.clans.byId.useQuery(lookup ?? { tag: "-" }, { enabled: Boolean(lookup), retry: false });
 
-  if (!profile) return <main className="grid min-h-screen place-items-center bg-[#090a0b] p-6 text-center text-white"><div><p className="font-mono text-xs uppercase tracking-[.2em] text-lime-300">Clan signal unavailable</p><h1 className="mt-3 font-display text-5xl">No clan found.</h1><Button asChild className="mt-7 bg-lime-300 text-black hover:bg-lime-200"><Link href="/clans">Back to directory</Link></Button></div></main>;
+  const refresh = () => Promise.all([utils.clans.byId.invalidate(), utils.clans.directory.invalidate(), utils.clans.leaderboard.invalidate()]);
+  const follow = trpc.clans.follow.useMutation({ onSuccess: async () => { toast.success("Following clan"); await refresh(); }, onError: error => toast.error("Could not follow", { description: error.message }) });
+  const unfollow = trpc.clans.unfollow.useMutation({ onSuccess: async () => { toast.message("Unfollowed clan"); await refresh(); }, onError: error => toast.error("Could not unfollow", { description: error.message }) });
 
-  return <main className="min-h-screen bg-[#090a0b] pb-20 text-white"><header className="border-b border-white/10 bg-[#090a0b]/90 px-6 py-4 backdrop-blur md:px-12"><div className="mx-auto flex max-w-7xl items-center justify-between"><Link href="/"><BrandMark /></Link><Button asChild variant="outline" className="border-white/15 text-white hover:bg-white/10"><Link href="/clans"><ArrowLeft className="mr-2 h-4 w-4" />Clan directory</Link></Button></div></header><section className="relative isolate overflow-hidden border-b border-white/10"><img src={profile.image} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-25" /><div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#090a0b] via-[#090a0b]/85 to-[#090a0b]/50" /><div className="mx-auto max-w-7xl px-6 py-20 md:px-12 md:py-28"><div className="flex flex-wrap items-center gap-3"><Badge className="border border-lime-300/30 bg-lime-300/10 font-mono text-[10px] tracking-[.16em] text-lime-300">GLOBAL / #{profile.rank}</Badge><Badge variant="outline" className="border-white/15 font-mono text-[10px] tracking-[.16em] text-white/60">{profile.tag}</Badge></div><h1 className="mt-6 font-display text-6xl tracking-[-.065em] md:text-8xl">{profile.name}</h1><p className="mt-4 max-w-xl text-lg text-white/60">{profile.motto}</p><div className="mt-9 flex flex-wrap gap-3"><Button onClick={() => window.alert("Clan applications will open when Supabase identity migration is complete.")} className="bg-lime-300 text-black hover:bg-lime-200">Apply to clan <ChevronRight className="ml-2 h-4 w-4" /></Button><Button asChild variant="outline" className="border-white/15 text-white hover:bg-white/10"><Link href="/tournaments/live">View upcoming match</Link></Button></div></div></section><section className="mx-auto grid max-w-7xl gap-8 px-6 py-12 md:grid-cols-[.75fr_1.25fr] md:px-12"><div className="grid grid-cols-2 gap-3"><div className="border border-white/10 bg-white/[.025] p-5"><p className="font-mono text-[10px] uppercase tracking-[.18em] text-white/40">Circuit rating</p><p className="mt-3 font-display text-4xl">{profile.rating}</p><p className={`mt-2 text-sm ${profile.streak.startsWith("+") ? "text-lime-300" : "text-red-300"}`}>{profile.streak} this cycle</p></div><div className="border border-white/10 bg-white/[.025] p-5"><p className="font-mono text-[10px] uppercase tracking-[.18em] text-white/40">Season record</p><p className="mt-3 font-display text-4xl">{profile.record}</p><p className="mt-2 text-sm text-white/45">Current split</p></div><div className="col-span-2 border border-white/10 bg-white/[.025] p-5"><p className="font-mono text-[10px] uppercase tracking-[.18em] text-white/40">Next signal</p><div className="mt-3 flex items-center gap-3"><Radio className="h-4 w-4 text-lime-300" /><p className="text-sm">Nightfall Open · quarterfinal check-in in 01:42:08</p></div></div></div><div className="border border-white/10 bg-[#0d110d] p-6"><div className="flex items-start justify-between"><div><p className="font-mono text-[10px] uppercase tracking-[.18em] text-white/40">Active roster</p><h2 className="mt-2 font-display text-3xl tracking-[-.04em]">The lineup</h2></div><UsersRound className="h-6 w-6 text-lime-300" /></div><div className="mt-6 divide-y divide-white/10">{profile.members.map((member, index) => <div key={member} className="flex items-center justify-between py-4"><div className="flex items-center gap-3"><span className="grid h-9 w-9 place-items-center rounded-full bg-white/[.06] font-mono text-xs text-lime-300">{member.slice(0, 1)}</span><span><strong className="block text-sm">{member}</strong><span className="font-mono text-[10px] uppercase tracking-[.14em] text-white/40">{index === 0 ? "Captain" : "Active player"}</span></span></div>{index === 0 && <Crown className="h-4 w-4 text-lime-300" />}</div>)}</div></div></section><footer className="mx-auto flex max-w-7xl items-center gap-2 px-6 font-mono text-[10px] uppercase tracking-[.18em] text-white/35 md:px-12"><ShieldCheck className="h-3 w-3 text-lime-300" /> Sample clan profile · linked to the global board</footer></main>;
+  if (!lookup || (clanQuery.error && clanQuery.error.data?.code === "NOT_FOUND")) {
+    return (
+      <PublicLayout>
+        <div className="page-shell py-16">
+          <EmptyState icon={Shield} title="No clan found." description="That organisation may have been removed, or the tag is misspelled." action={<Button asChild className="bg-lime-300 text-black hover:bg-lime-200"><Link href="/clans">Back to the directory</Link></Button>} />
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  if (clanQuery.error) {
+    return <PublicLayout><div className="page-shell py-16"><ErrorNotice message={clanQuery.error.message} /></div></PublicLayout>;
+  }
+
+  const clan = clanQuery.data;
+  if (!clan) {
+    return (
+      <PublicLayout>
+        <div className="page-shell py-12 md:py-16">
+          <SkeletonBlock className="h-64" />
+          <div className="mt-6 grid gap-3 md:grid-cols-5">{Array.from({ length: 5 }).map((_, index) => <SkeletonBlock key={index} className="h-24" />)}</div>
+          <div className="mt-6 grid gap-6 lg:grid-cols-[1.3fr_1fr]"><SkeletonBlock className="h-80" /><SkeletonBlock className="h-80" /></div>
+        </div>
+      </PublicLayout>
+    );
+  }
+
+  const viewer = clan.viewer;
+  const teams = clan.teams ?? [];
+  const achievements = (clan.achievements ?? []) as unknown as Achievement[];
+  const members = clan.members ?? [];
+  const sponsors = (clan.sponsors ?? []) as unknown as Sponsor[];
+  const rivalries = clan.rivalries ?? [];
+  const games = Array.from(new Set(teams.map(team => team.game)));
+  const busy = follow.isPending || unfollow.isPending;
+
+  const toggleFollow = () => {
+    if (clan.isFollowing) unfollow.mutate({ clanId: clan.id });
+    else follow.mutate({ clanId: clan.id });
+  };
+
+  return (
+    <PublicLayout>
+      <section className="relative isolate overflow-hidden border-b border-white/10">
+        {clan.bannerUrl ? <img src={clan.bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" /> : <div className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,#142b2b_0%,#0f1719_52%,#252b16_100%)]" />}
+        <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(11,13,14,0.2),rgba(11,13,14,0.95))]" />
+        <div className="page-shell py-12 md:py-16">
+          <Link href="/clans" className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 hover:text-lime-300"><ArrowLeft className="h-3.5 w-3.5" /> Clan directory</Link>
+          <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+            <div className="flex items-end gap-5">
+              <ClanEmblem clan={clan} size="xl" />
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45">
+                  <span>{clan.tag}</span><span>·</span><span>{clan.region ?? "Global"}</span>
+                  {clan.foundedYear && <><span>·</span><span>est. {clan.foundedYear}</span></>}
+                  {clan.verified ? <span className="inline-flex items-center gap-1 rounded-full border border-lime-300/40 bg-lime-300/10 px-2 py-0.5 text-lime-200"><BadgeCheck className="h-3 w-3" />Verified org</span> : <span className="rounded-full border border-white/10 px-2 py-0.5 text-white/40">Unverified</span>}
+                </div>
+                <h1 className="mt-3 font-display text-4xl font-semibold tracking-[-0.06em] text-white md:text-6xl">{clan.name}</h1>
+                {clan.bio && <p className="mt-3 max-w-xl text-sm leading-7 text-white/60">{clan.bio}</p>}
+                <SocialLinksRow socials={clan.socialLinks} className="mt-4" />
+                {games.length ? <div className="mt-4 flex flex-wrap items-center gap-1.5"><span className="mr-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">{teams.length} roster{teams.length === 1 ? "" : "s"}</span>{games.map(game => <GameThumb key={game} game={game} />)}</div> : null}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {!authLoading && !isAuthenticated ? (
+                <Button asChild className="bg-lime-300 text-black hover:bg-lime-200"><Link href="/login"><Heart className="mr-2 h-4 w-4" />Sign in to follow</Link></Button>
+              ) : (
+                <Button onClick={toggleFollow} disabled={busy || authLoading} className={clan.isFollowing ? "border border-white/15 bg-transparent text-white hover:bg-white/10" : "bg-lime-300 text-black hover:bg-lime-200"}>
+                  {clan.isFollowing ? <HeartOff className="mr-2 h-4 w-4" /> : <Heart className="mr-2 h-4 w-4" />}
+                  {busy ? "Saving…" : clan.isFollowing ? "Following" : "Follow"}
+                </Button>
+              )}
+              {viewer?.canManage && <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10"><Link href="/dashboard/clan"><Settings2 className="mr-2 h-4 w-4" />Manage clan</Link></Button>}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div className="page-shell py-10 md:py-14">
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+          <Stat label="Trophies" value={<span className="inline-flex items-center gap-2"><Trophy className="h-5 w-5 text-lime-300" />{clan.stats.trophies}</span>} />
+          <Stat label="Prize earnings" value={formatCents(clan.stats.prizeEarningsCents)} />
+          <Stat label="Followers" value={compactNumber(clan.followerCount)} hint={clan.isFollowing ? "You follow this clan" : undefined} />
+          <Stat label="Record" value={`${clan.stats.wins}–${clan.stats.losses}`} hint={`${clan.stats.winRate}% win rate across rosters`} />
+          <Stat label="Staff" value={members.length} hint={`Owner ${members.find(member => member.role === "owner")?.name ?? "—"}`} />
+        </div>
+
+        <div className="mt-8 grid gap-6 lg:grid-cols-[1.3fr_1fr]">
+          <div className="space-y-6">
+            <Panel eyebrow="Teams" title={`${teams.length} competitive roster${teams.length === 1 ? "" : "s"}`}>
+              {teams.length ? (
+                <div className="space-y-4">
+                  {teams.map(team => (
+                    <div key={team.id} className="rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3">
+                      <TeamCard team={{ ...team, clan: { id: clan.id, name: clan.name, tag: clan.tag, verified: clan.verified } }} href={`/teams/${team.id}`} className="border-0 bg-transparent p-1 hover:border-0" />
+                      <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
+                        <LineupLockBadge lockedAt={team.lineupLockedAt} />
+                        {team.roster.length ? team.roster.map(member => (
+                          <span key={member.userId} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 font-mono text-[10px] text-white/60">
+                            <PersonAvatar name={member.name} avatarUrl={member.avatarUrl} className="h-5 w-5 rounded-full text-[8px]" />
+                            {member.handle ?? member.name}
+                            {member.role === "captain" && <span className="text-lime-300">C</span>}
+                          </span>
+                        )) : <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">No public roster</span>}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <EmptyState icon={Users} title="No teams linked yet." description="Teams join a clan from their team desk or by invitation." className="py-8" />
+              )}
+            </Panel>
+
+            <Panel eyebrow="Trophy case" title={`${achievements.length} placement${achievements.length === 1 ? "" : "s"}`}>
+              {achievements.length ? (
+                <ul className="divide-y divide-white/[0.06]">
+                  {achievements.map(achievement => (
+                    <li key={achievement.id} className="flex flex-wrap items-center gap-3 py-3">
+                      <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl font-mono text-xs font-bold ${achievement.placement === 1 ? "bg-lime-300 text-black" : "bg-white/[0.08] text-white/70"}`}>{achievement.placement ? ordinal(achievement.placement) : "—"}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-white/85">{achievement.title}</p>
+                        <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">{formatDate(achievement.achievedAt)}{achievement.tournamentId ? " · " : ""}{achievement.tournamentId ? <Link href={`/tournaments/${achievement.tournamentId}`} className="text-lime-300 hover:underline">View tournament</Link> : null}</p>
+                      </div>
+                      <span className="font-mono text-xs font-bold text-white/80">{achievement.prizeCents ? formatCents(achievement.prizeCents) : "—"}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState icon={Trophy} title="No placements recorded yet." className="py-8" />
+              )}
+            </Panel>
+          </div>
+
+          <div className="space-y-6">
+            <Panel eyebrow="Staff" title="Organisation members">
+              {members.length ? (
+                <ul className="divide-y divide-white/[0.06]">
+                  {members.map(member => (
+                    <li key={member.userId} className="flex items-center gap-3 py-3">
+                      <PersonAvatar name={member.name} avatarUrl={member.avatarUrl} className={member.role === "owner" ? "bg-lime-300 text-black" : undefined} />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-white/85">{member.name}</p>
+                        <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">{member.handle ? `@${member.handle} · ` : ""}since {formatDate(member.joinedAt, { month: "short", year: "numeric" })}</p>
+                      </div>
+                      <RoleBadge role={member.role} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState title="No staff listed." className="py-8" />
+              )}
+            </Panel>
+
+            <Panel eyebrow="Rivalries" title="Head to head">
+              {rivalries.length ? (
+                <ul className="divide-y divide-white/[0.06]">
+                  {rivalries.map(rivalry => (
+                    <li key={rivalry.clan.id} className="flex items-center gap-3 py-3">
+                      <Swords className="h-4 w-4 shrink-0 text-white/35" />
+                      <Link href={`/clans/${rivalry.clan.id}`} className="min-w-0 flex-1 truncate text-sm font-semibold text-white/85 hover:text-lime-200">{rivalry.clan.name} <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">{rivalry.clan.tag}</span></Link>
+                      <span className="font-mono text-xs font-bold text-white/80">{rivalry.wins}–{rivalry.losses} <span className="text-white/35">/ {rivalry.matches}</span></span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState title="No rivalries yet." description="Completed matches against other clans build this list." className="py-8" />
+              )}
+            </Panel>
+
+            <Panel eyebrow="Partners" title="Sponsors">
+              {sponsors.length ? (
+                <ul className="space-y-2">
+                  {sponsors.map(sponsor => (
+                    <li key={sponsor.id} className="flex items-center gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-3">
+                      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.08] font-mono text-[10px] font-bold text-white/70">{sponsor.logoUrl ? <img src={sponsor.logoUrl} alt={sponsor.name} className="h-full w-full object-cover" /> : (sponsor.mark ?? sponsor.name.slice(0, 2)).toUpperCase().slice(0, 3)}</span>
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-semibold text-white/85">{sponsor.name}</p>
+                        <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">{sponsor.tier ?? "partner"}</p>
+                      </div>
+                      {sponsor.websiteUrl && <a href={sponsor.websiteUrl} target="_blank" rel="noreferrer" className="text-link">Visit</a>}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <EmptyState title="No sponsors attached." description="Partner placements for this clan will appear here." action={<Link href="/sponsors" className="text-link">Sponsor packages</Link>} className="py-8" />
+              )}
+            </Panel>
+          </div>
+        </div>
+      </div>
+    </PublicLayout>
+  );
 }

@@ -21,31 +21,37 @@ import {
 } from "@/components/ui/sidebar";
 import { useIsMobile } from "@/hooks/useMobile";
 import {
-  Brackets,
   ChevronRight,
   LayoutDashboard,
   LogOut,
   PanelLeft,
-  Swords,
+  Trophy,
   Users,
   UserRound,
   Shield,
-  ChartNoAxesCombined,
+  ShieldCheck,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
+import { NotificationBell } from "./NotificationBell";
 import { Button } from "./ui/button";
 
-const menuItems = [
+type MenuItem = { icon: typeof LayoutDashboard; label: string; path: string; adminOnly?: boolean };
+
+const menuItems: MenuItem[] = [
   { icon: LayoutDashboard, label: "Overview", path: "/dashboard/player" },
+  { icon: Trophy, label: "Tournaments", path: "/tournaments" },
   { icon: Users, label: "Team operations", path: "/dashboard/team" },
   { icon: Shield, label: "Clan desk", path: "/dashboard/clan" },
-  { icon: Brackets, label: "Live brackets", path: "/brackets/102" },
-  { icon: Swords, label: "Match room", path: "/matches/301" },
   { icon: UserRound, label: "Player profile", path: "/profile" },
-  { icon: ChartNoAxesCombined, label: "Circuit intel", path: "/dashboard/admin" },
+  { icon: ShieldCheck, label: "Admin", path: "/dashboard/admin", adminOnly: true },
 ];
+
+/** Active when the location is the item itself or a sub-route of it (e.g. /tournaments/12 under Tournaments). */
+function isActivePath(location: string, path: string) {
+  return location === path || location.startsWith(`${path}/`);
+}
 
 const SIDEBAR_WIDTH_KEY = "sidebar-width";
 const DEFAULT_WIDTH = 272;
@@ -96,7 +102,8 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
   const isCollapsed = state === "collapsed";
   const [isResizing, setIsResizing] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
-  const activeMenuItem = menuItems.find(item => location === item.path || location.startsWith(item.path.split("/").slice(0, 3).join("/")));
+  const visibleItems = menuItems.filter(item => !item.adminOnly || user?.role === "admin");
+  const activeMenuItem = visibleItems.find(item => isActivePath(location, item.path));
   const isMobile = useIsMobile();
 
   useEffect(() => {
@@ -134,14 +141,16 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
               <button onClick={toggleSidebar} aria-label="Toggle navigation" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-300 text-[#080b08] shadow-[0_0_24px_rgba(190,242,100,0.18)]">
                 <PanelLeft className="h-4 w-4" />
               </button>
-              {!isCollapsed && <Link href="/" className="min-w-0" aria-label="Meno Arena home"><p className="truncate text-sm font-black tracking-[0.18em] text-white hover:text-lime-300">MENO ARENA</p><p className="mt-0.5 text-[10px] uppercase tracking-[0.22em] text-white/35">Player network</p></Link>}
+              {!isCollapsed && <Link href="/" className="min-w-0 flex-1" aria-label="Meno Arena home"><p className="truncate text-sm font-black tracking-[0.18em] text-white hover:text-lime-300">MENO ARENA</p><p className="mt-0.5 text-[10px] uppercase tracking-[0.22em] text-white/35">Player network</p></Link>}
+              {!isCollapsed && !isMobile && user && <NotificationBell userId={user.id} />}
             </div>
           </SidebarHeader>
           <SidebarContent className="gap-0 px-2 py-5">
+            {isCollapsed && !isMobile && user && <div className="mb-4 flex justify-center"><NotificationBell userId={user.id} /></div>}
             <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/25 group-data-[collapsible=icon]:hidden">Workspace</p>
             <SidebarMenu>
-              {menuItems.map(item => {
-                const active = location === item.path || location.startsWith(item.path.replace(/\/\d+$/, ""));
+              {visibleItems.map(item => {
+                const active = isActivePath(location, item.path);
                 return <SidebarMenuItem key={item.path}><SidebarMenuButton isActive={active} onClick={() => setLocation(item.path)} tooltip={item.label} className="mb-1 h-11 rounded-xl text-white/55 hover:bg-white/[0.06] hover:text-white data-[active=true]:bg-lime-300 data-[active=true]:text-black data-[active=true]:shadow-[0_8px_24px_rgba(190,242,100,0.12)]"><item.icon className="h-4 w-4" /><span>{item.label}</span>{!isCollapsed && active && <ChevronRight className="ml-auto h-3.5 w-3.5" />}</SidebarMenuButton></SidebarMenuItem>;
               })}
             </SidebarMenu>
@@ -156,7 +165,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
         <div className={`absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-lime-300/20 ${isCollapsed ? "hidden" : ""}`} onMouseDown={() => setIsResizing(true)} />
       </div>
       <SidebarInset className="bg-[#070907]">
-        {isMobile && <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-white/[0.07] bg-[#090c09]/90 px-3 backdrop-blur"><SidebarTrigger className="h-9 w-9 rounded-lg text-white" /><span className="text-sm font-semibold text-white">{activeMenuItem?.label ?? "Arena"}</span></div>}
+        {isMobile && <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-white/[0.07] bg-[#090c09]/90 px-3 backdrop-blur"><SidebarTrigger className="h-9 w-9 rounded-lg text-white" /><span className="flex-1 truncate text-sm font-semibold text-white">{activeMenuItem?.label ?? "Arena"}</span>{user && <NotificationBell userId={user.id} />}</div>}
         <main className="min-h-screen">{children}</main>
       </SidebarInset>
     </>
