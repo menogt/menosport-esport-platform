@@ -429,10 +429,16 @@ export function computeStandings(matches: BracketMatchLike[], teamIds: number[])
 
   for (const match of matches) {
     if (match.status !== "completed") continue;
-    if (match.homeTeamId && !match.awayTeamId) {
+    const byeTeamId =
+      match.homeTeamId && !match.awayTeamId
+        ? match.homeTeamId
+        : !match.homeTeamId && match.awayTeamId
+          ? match.awayTeamId
+          : null;
+    if (byeTeamId) {
       // bye: counts as a win with no score
-      const home = ensure(match.homeTeamId);
-      home.played++; home.wins++; home.points += 3;
+      const byeTeam = ensure(byeTeamId);
+      byeTeam.played++; byeTeam.wins++; byeTeam.points += 3;
       continue;
     }
     if (!match.homeTeamId || !match.awayTeamId) continue;

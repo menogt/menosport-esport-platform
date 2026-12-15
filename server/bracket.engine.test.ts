@@ -262,6 +262,30 @@ describe("swiss", () => {
     expect(byTeam.get(4)?.points).toBe(0);
     expect(byTeam.get(4)?.losses).toBe(2);
   });
+
+  it("credits both home-side and away-side byes in standings", () => {
+    const byeRow = (id: number, homeTeamId: number | null, awayTeamId: number | null): BracketMatchLike => ({
+      id,
+      bracket: "swiss",
+      round: 1,
+      position: id,
+      homeTeamId,
+      awayTeamId,
+      homeScore: 0,
+      awayScore: 0,
+      status: "completed",
+      winnerTeamId: homeTeamId ?? awayTeamId,
+      nextMatchId: null,
+      nextMatchSlot: null,
+      loserNextMatchId: null,
+      loserNextMatchSlot: null,
+    });
+    const standings = computeStandings([byeRow(1, 1, null), byeRow(2, null, 2)], [1, 2]);
+    expect(standings).toEqual([
+      { teamId: 1, played: 1, wins: 1, losses: 0, draws: 0, scoreFor: 0, scoreAgainst: 0, points: 3, buchholz: 0 },
+      { teamId: 2, played: 1, wins: 1, losses: 0, draws: 0, scoreFor: 0, scoreAgainst: 0, points: 3, buchholz: 0 },
+    ]);
+  });
 });
 
 describe("simulation helpers", () => {
