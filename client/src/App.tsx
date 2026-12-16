@@ -51,6 +51,7 @@ function Router() {
       <Route path="/arena" component={CommunityPage} />
       <Route path="/sponsors" component={SponsorsPage} />
       <Route path="/store" component={StorePage} />
+      <Route path="/dashboard" component={PlayerDashboard} />
       <Route path="/dashboard/player" component={PlayerDashboard} />
       <Route path="/dashboard/team" component={TeamDashboard} />
       <Route path="/dashboard/clan" component={ClanDashboard} />

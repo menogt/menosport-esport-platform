@@ -38,7 +38,7 @@ export function SponsorBanner({ campaign, compact = false }: { campaign: Sponsor
           {campaign.logoUrl ? <img src={campaign.logoUrl} alt={campaign.name} className="h-full w-full object-cover" loading="lazy" /> : campaign.mark}
         </div>
         <div>
-          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">Presented with {campaign.name}{campaign.tier ? ` · ${campaign.tier} partner` : ""}</p>
+          <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-white/40">Presented with {campaign.name}{campaign.tier ? (campaign.tier === "partner" ? " · partner" : ` · ${campaign.tier} partner`) : ""}</p>
           <h2 className="mt-2 font-display text-2xl tracking-[-0.04em] text-white md:text-3xl">{campaign.headline}</h2>
           {!compact && campaign.body && <p className="mt-2 max-w-2xl text-sm leading-6 text-white/55">{campaign.body}</p>}
         </div>

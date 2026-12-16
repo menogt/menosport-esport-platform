@@ -59,7 +59,7 @@ export function ClanCard({ clan, rank, index = 0, className }: { clan: ClanCardV
       </div>
       {clan.games?.length ? (
         <div className="flex flex-wrap items-center gap-1.5 px-5 pb-5">
-          <span className="mr-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">{clan.teamCount ?? clan.games.length} rosters</span>
+          {(() => { const rosterCount = clan.teamCount ?? clan.games.length; return <span className="mr-1 font-mono text-[9px] uppercase tracking-[0.16em] text-white/35">{rosterCount} {rosterCount === 1 ? "roster" : "rosters"}</span>; })()}
           {clan.games.map(game => <GameThumb key={game} game={game} />)}
         </div>
       ) : null}

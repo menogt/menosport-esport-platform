@@ -1,52 +1,37 @@
+import { Link } from "wouter";
+import { ArrowLeft, Compass, Trophy } from "lucide-react";
+import PublicLayout from "@/components/site/PublicLayout";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { AlertCircle, Home } from "lucide-react";
-import { useLocation } from "wouter";
 
 export default function NotFound() {
-  const [, setLocation] = useLocation();
-
-  const handleGoHome = () => {
-    setLocation("/");
-  };
-
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-gradient-to-br from-slate-50 to-slate-100">
-      <Card className="w-full max-w-lg mx-4 shadow-lg border-0 bg-white/80 backdrop-blur-sm">
-        <CardContent className="pt-8 pb-8 text-center">
-          <div className="flex justify-center mb-6">
-            <div className="relative">
-              <div className="absolute inset-0 bg-red-100 rounded-full animate-pulse" />
-              <AlertCircle className="relative h-16 w-16 text-red-500" />
-            </div>
+    <PublicLayout>
+      <div className="page-shell flex min-h-[70vh] items-center justify-center py-20">
+        <div className="w-full max-w-lg rounded-3xl border border-white/10 bg-white/[0.03] p-8 text-center md:p-10">
+          <div className="mx-auto grid h-14 w-14 place-items-center rounded-2xl border border-lime-300/30 bg-lime-300/10 text-lime-300">
+            <Compass className="h-7 w-7" />
           </div>
-
-          <h1 className="text-4xl font-bold text-slate-900 mb-2">404</h1>
-
-          <h2 className="text-xl font-semibold text-slate-700 mb-4">
-            Page Not Found
-          </h2>
-
-          <p className="text-slate-600 mb-8 leading-relaxed">
-            Sorry, the page you are looking for doesn't exist.
-            <br />
-            It may have been moved or deleted.
+          <p className="mt-6 font-mono text-[10px] uppercase tracking-[0.22em] text-lime-300">Error 404</p>
+          <h1 className="mt-2 font-display text-4xl font-semibold tracking-[-0.05em] text-white">Room not found.</h1>
+          <p className="mt-3 text-sm leading-6 text-white/55">
+            The route you requested doesn&apos;t exist or has moved. Head back to the arena or jump straight into an active bracket.
           </p>
-
-          <div
-            id="not-found-button-group"
-            className="flex flex-col sm:flex-row gap-3 justify-center"
-          >
-            <Button
-              onClick={handleGoHome}
-              className="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2.5 rounded-lg transition-all duration-200 shadow-md hover:shadow-lg"
-            >
-              <Home className="w-4 h-4 mr-2" />
-              Go Home
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Button asChild className="bg-lime-300 text-black hover:bg-lime-200">
+              <Link href="/">
+                <ArrowLeft className="mr-2 h-4 w-4" />
+                Go Home
+              </Link>
+            </Button>
+            <Button asChild variant="outline" className="border-white/15 bg-white/[0.04] text-white hover:bg-white/10">
+              <Link href="/tournaments">
+                <Trophy className="mr-2 h-4 w-4" />
+                Browse tournaments
+              </Link>
             </Button>
           </div>
-        </CardContent>
-      </Card>
-    </div>
+        </div>
+      </div>
+    </PublicLayout>
   );
 }

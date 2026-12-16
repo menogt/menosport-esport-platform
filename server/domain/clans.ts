@@ -130,7 +130,7 @@ export async function clanDirectory(input: { sort?: ClanSort; region?: string; g
     earnings: (a, b) => b.prizeEarningsCents - a.prizeEarningsCents || b.trophies - a.trophies,
     followers: (a, b) => b.followerCount - a.followerCount,
     region: (a, b) => (a.region ?? "").localeCompare(b.region ?? "") || b.trophies - a.trophies,
-    newest: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+    newest: (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime() || b.id - a.id,
   };
   return filtered.sort(sorters[sort]).slice(0, limit);
 }

@@ -57,8 +57,10 @@ function ProductDialog({ sku, onClose, onAdd }: { sku: string | null; onClose: (
   return (
     <Dialog open={Boolean(sku)} onOpenChange={open => { if (!open) onClose(); }}>
       <DialogContent showCloseButton={false} className="w-[min(96vw,900px)] overflow-hidden border-white/15 bg-[#0d110d] p-0 text-white sm:max-w-[900px]">
-        {product.isLoading ? <SkeletonBlock className="m-6 h-72" /> : product.error || !item ? (
-          <div className="p-6"><ErrorNotice message={product.error?.message ?? "Product unavailable"} /><Button type="button" variant="outline" onClick={onClose} className="mt-4 border-white/15 text-white hover:bg-white/10">Close</Button></div>
+        {product.isLoading ? (
+          <div className="m-6"><DialogTitle className="sr-only">Loading product</DialogTitle><DialogDescription className="sr-only">Fetching product details</DialogDescription><SkeletonBlock className="h-72" /></div>
+        ) : product.error || !item ? (
+          <div className="p-6"><DialogTitle className="sr-only">Product unavailable</DialogTitle><DialogDescription className="sr-only">This product could not be loaded.</DialogDescription><ErrorNotice message={product.error?.message ?? "Product unavailable"} /><Button type="button" variant="outline" onClick={onClose} className="mt-4 border-white/15 text-white hover:bg-white/10">Close</Button></div>
         ) : (
           <div className="grid md:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
             <ProductArt product={item} className="aspect-square md:aspect-auto md:min-h-[420px]" />

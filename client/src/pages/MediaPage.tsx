@@ -25,7 +25,8 @@ const KIND_LABEL: Record<MediaKind, string> = { short: "Shorts", reel: "Reels", 
 const SORT_LABEL: Record<Sort, string> = { latest: "Latest", views: "Most viewed", likes: "Most liked" };
 const compact = (value: number) => Intl.NumberFormat("en", { notation: "compact" }).format(value);
 const formatDuration = (seconds?: number | null) => (seconds ? `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}` : null);
-const isVideoUrl = (url?: string | null) => Boolean(url && /\.(mp4|webm|mov)(\?|$)/i.test(url));
+const isDemoPlaceholderUrl = (url?: string | null) => Boolean(url && /^https?:\/\/demo\.menoarena\.gg\//i.test(url));
+const isVideoUrl = (url?: string | null) => Boolean(url && !isDemoPlaceholderUrl(url) && /\.(mp4|webm|mov)(\?|$)/i.test(url));
 
 const fieldClass = "border-white/10 bg-black/30 text-white placeholder:text-white/30";
 const selectClass = "h-9 w-full rounded-md border border-white/10 bg-black/30 px-3 text-sm text-white outline-none focus-visible:border-lime-300/60";
@@ -56,6 +57,8 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
   const [, navigate] = useLocation();
   const utils = trpc.useUtils();
   const detail = trpc.media.byId.useQuery({ mediaId: media?.id ?? 0 }, { enabled: Boolean(media), retry: false });
+  const [videoFailed, setVideoFailed] = useState(false);
+  useEffect(() => { setVideoFailed(false); }, [media?.id]);
   const toggleLike = trpc.media.toggleLike.useMutation({
     onSuccess: (result, variables) => {
       utils.media.byId.setData({ mediaId: variables.mediaId }, current => (current ? { ...current, liked: result.liked, likes: result.likes } : current));
@@ -79,9 +82,9 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
       <DialogContent showCloseButton={false} className="max-h-[92vh] w-[min(96vw,1100px)] overflow-y-auto border-white/15 bg-[#0d110d] p-0 text-white sm:max-w-[1100px]">
         <div className="grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
           <div className="relative aspect-[9/16] max-h-[80vh] bg-black md:aspect-auto md:min-h-[520px]">
-            {isVideoUrl(item.assetUrl) ? (
-              <video src={item.assetUrl ?? undefined} controls autoPlay playsInline poster={item.thumbnailUrl ?? undefined} className="absolute inset-0 h-full w-full object-contain" />
-            ) : item.thumbnailUrl || item.assetUrl ? (
+            {isVideoUrl(item.assetUrl) && !videoFailed ? (
+              <video src={item.assetUrl ?? undefined} controls autoPlay playsInline poster={item.thumbnailUrl ?? undefined} onError={() => setVideoFailed(true)} className="absolute inset-0 h-full w-full object-contain" />
+            ) : (item.thumbnailUrl || (item.assetUrl && !isDemoPlaceholderUrl(item.assetUrl) && !videoFailed)) ? (
               <img src={item.thumbnailUrl ?? item.assetUrl ?? undefined} alt={item.title} className="absolute inset-0 h-full w-full object-contain" />
             ) : (
               <div className="absolute inset-0 grid place-items-center" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${accent} 28%, #0d110d) 0%, #0b0d0e 60%, color-mix(in srgb, ${accent} 12%, #0b0d0e) 100%)` }}>

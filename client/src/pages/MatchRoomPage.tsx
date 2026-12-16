@@ -72,6 +72,7 @@ function MatchRoom({ matchId }: { matchId: number }) {
     [
       { table: "matches", filter: `id=eq.${matchId}` },
       { table: "match_reports", filter: `match_id=eq.${matchId}` },
+      { table: "disputes", filter: `match_id=eq.${matchId}` },
     ],
     refresh,
   );

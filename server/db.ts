@@ -48,24 +48,33 @@ function mapSupabaseUser(row: Record<string, unknown>) {
     name: (row.name as string | null) ?? null,
     email: (row.email as string | null) ?? null,
     loginMethod: "supabase",
-    role: (row.role as "admin" | "user") ?? "user",
+    role: (row.role as "user" | "organizer" | "sponsor" | "admin") ?? "user",
     lastSignedIn: new Date(String(row.last_signed_in)),
     createdAt: new Date(String(row.created_at)),
     updatedAt: new Date(String(row.updated_at)),
   };
 }
 
+export function buildSupabaseUserUpsertRow(user: InsertUser, ownerOpenId: string = ENV.ownerOpenId) {
+  const row: Record<string, unknown> = {
+    supabase_user_id: normalizeSupabaseUserId(user.openId),
+    name: user.name ?? null,
+    email: user.email ?? null,
+    last_signed_in: (user.lastSignedIn ?? new Date()).toISOString(),
+  };
+  if (user.role !== undefined) {
+    row.role = user.role;
+  } else if (ownerOpenId && user.openId === ownerOpenId) {
+    row.role = "admin";
+  }
+  return row;
+}
+
 export async function upsertUser(user: InsertUser): Promise<void> {
   if (!user.openId) throw new Error("User openId is required for upsert");
 
   if (shouldUseSupabaseDomain() && supabaseAdmin) {
-    const row = {
-      supabase_user_id: normalizeSupabaseUserId(user.openId),
-      name: user.name ?? null,
-      email: user.email ?? null,
-      role: user.role ?? (user.openId === ENV.ownerOpenId ? "admin" : "user"),
-      last_signed_in: (user.lastSignedIn ?? new Date()).toISOString(),
-    };
+    const row = buildSupabaseUserUpsertRow(user);
     const { error } = await supabaseAdmin.from("users").upsert(row, { onConflict: "supabase_user_id" });
     if (error) throw new Error(`[Supabase] Failed to upsert user: ${error.message}`);
     return;

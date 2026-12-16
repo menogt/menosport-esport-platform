@@ -69,7 +69,7 @@ export default function GameHeaderBanner({ game, imageUrl, variant = "hero", cla
         )}
       </motion.div>
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(11,13,14,0.15)_0%,rgba(11,13,14,0.35)_55%,rgba(11,13,14,0.92)_100%)]" />
-      {!src && (
+      {!src && !children && (
         <div className="absolute bottom-3 left-4 right-4 flex items-center justify-between border-t pt-2 font-mono text-[9px] uppercase tracking-[0.14em] text-white/35" style={{ borderColor: `color-mix(in srgb, ${ACCENT[accent]} 30%, transparent)` }}>
           <span>{slotLabel}</span>
           <i className="h-1.5 w-1.5 rotate-45 border" style={{ borderColor: ACCENT[accent] }} />
