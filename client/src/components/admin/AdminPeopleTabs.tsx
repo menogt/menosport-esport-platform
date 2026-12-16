@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
 import { AdminSection, AdminTable, ConfirmDialog, Field, IdChip, SelectField, Toolbar, dangerButton, formatDateTime, ghostButton, inputClass } from "./AdminPrimitives";
-import { rowsOf, type AdminClanRow, type AdminTeamRow } from "./adminTypes";
 
 // ---------------------------------------------------------------------------
 // Users
@@ -71,7 +70,7 @@ export function AdminTeamsTab() {
         <Field label="Game" className="w-52"><SelectField value={game} onChange={setGame} options={GAMES.map(item => ({ value: item.slug, label: item.name }))} allLabel="All games" /></Field>
       </Toolbar>
       <AdminTable columns={["Team", "Game", "Region", "Record", "Owner", "Created", ""]} loading={teams.isLoading} error={teams.error?.message} empty={!teams.data?.length} minWidth={860}>
-        {rowsOf<AdminTeamRow>(teams.data).map(team => (
+        {(teams.data ?? []).map(team => (
           <tr key={team.id}>
             <td><Link href={`/teams/${team.id}`} className="text-white hover:text-lime-300"><span className="font-mono text-xs text-white/50">{team.tag}</span> {team.name}</Link> <IdChip>#{team.id}</IdChip></td>
             <td><span className="inline-flex items-center gap-2"><GameThumb game={team.game} />{team.game}</span></td>
@@ -108,7 +107,7 @@ export function AdminClansTab() {
         <Field label="Verified" className="w-44"><SelectField value={verified} onChange={setVerified} options={[{ value: "yes", label: "Verified only" }, { value: "no", label: "Unverified only" }]} allLabel="All clans" /></Field>
       </Toolbar>
       <AdminTable columns={["Clan", "Region", "Owner", "Verified", "Created", ""]} loading={clans.isLoading} error={clans.error?.message} empty={!clans.data?.length} minWidth={820}>
-        {rowsOf<AdminClanRow>(clans.data).map(clan => (
+        {(clans.data ?? []).map(clan => (
           <tr key={clan.id}>
             <td><Link href={`/clans/${clan.id}`} className="inline-flex items-center gap-2 text-white hover:text-lime-300">{clan.name}<ClanTagBadge clan={{ tag: clan.tag, verified: Boolean(clan.verified) }} link={false} /></Link> <IdChip>#{clan.id}</IdChip></td>
             <td>{clan.region ?? "—"}</td>

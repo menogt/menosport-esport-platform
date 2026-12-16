@@ -10,14 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
-import { AdminSection, AdminTable, ConfirmDialog, Field, FormDialog, IdChip, SelectField, Toolbar, dangerButton, formatDateTime, ghostButton, inputClass, textareaClass, toLocalInput } from "./AdminPrimitives";
-import { rowsOf, type AdminDisputeRow, type AdminTournamentRow } from "./adminTypes";
-
-/** Tournament picker shared by the matches, registrations, and payouts tabs. */
-function useTournamentOptions() {
-  const tournaments = trpc.admin.tournaments.list.useQuery({});
-  return { options: rowsOf<AdminTournamentRow>(tournaments.data).map(item => ({ value: String(item.id), label: `${item.name} · ${item.status}` })), loading: tournaments.isLoading };
-}
+import { AdminSection, AdminTable, ConfirmDialog, Field, FormDialog, IdChip, SelectField, Toolbar, dangerButton, formatDateTime, ghostButton, inputClass, textareaClass, toLocalInput, useTournamentOptions } from "./AdminPrimitives";
 
 // ---------------------------------------------------------------------------
 // Tournaments
@@ -34,7 +27,7 @@ export function AdminTournamentsTab() {
     <AdminSection title="Tournaments" description="Status changes and bracket generation live on each tournament page; this list is for oversight and removal." action={<Link href="/tournaments/new"><Button size="sm" className="bg-lime-300 text-black hover:bg-lime-200">Create tournament</Button></Link>}>
       <Toolbar><Field label="Status" className="w-52"><SelectField value={status} onChange={setStatus} options={TOURNAMENT_STATUSES} allLabel="All statuses" /></Field></Toolbar>
       <AdminTable columns={["Tournament", "Game", "Format", "Status", "Starts", "Teams", "Prize", "Entry", "Organizer", ""]} loading={tournaments.isLoading} error={tournaments.error?.message} empty={!tournaments.data?.length} minWidth={1100}>
-        {rowsOf<AdminTournamentRow>(tournaments.data).map(item => (
+        {(tournaments.data ?? []).map(item => (
           <tr key={item.id}>
             <td><Link href={`/tournaments/${item.id}`} className="text-white hover:text-lime-300">{item.name}</Link> <IdChip>#{item.id}</IdChip></td>
             <td><span className="inline-flex items-center gap-2"><GameThumb game={item.game} />{item.game}</span></td>
@@ -146,7 +139,7 @@ export function AdminDisputesTab() {
       <Toolbar><Field label="Status" className="w-52"><SelectField value={status} onChange={setStatus} options={DISPUTE_STATUSES} allLabel="All disputes" /></Field></Toolbar>
       {disputes.data && !disputes.data.length && !disputes.isLoading ? <EmptyState icon={Gavel} title="No disputes in this state" description="Contested match reports land here for a ruling." /> : (
         <AdminTable columns={["Match", "Tournament", "Reason", "Opened by", "Status", "Ruling", "Opened", ""]} loading={disputes.isLoading} error={disputes.error?.message} empty={!disputes.data?.length} minWidth={1100}>
-          {rowsOf<AdminDisputeRow>(disputes.data).map(dispute => (
+          {(disputes.data ?? []).map(dispute => (
             <tr key={dispute.id}>
               <td>{dispute.match ? <Link href={`/matches/${dispute.match.id}`} className="text-white hover:text-lime-300">{dispute.match.homeTeam?.name ?? "TBD"} <span className="text-white/35">vs</span> {dispute.match.awayTeam?.name ?? "TBD"}</Link> : `#${dispute.matchId}`}<span className="ml-2"><IdChip>#{dispute.id}</IdChip></span>{dispute.match && <span className="block font-mono text-[10px] text-white/40">{dispute.match.homeScore} — {dispute.match.awayScore} · {dispute.match.status}</span>}</td>
               <td>{dispute.match?.tournament?.name ?? "—"}</td>

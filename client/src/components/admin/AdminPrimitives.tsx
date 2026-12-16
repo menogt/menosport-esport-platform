@@ -5,6 +5,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { ErrorNotice, SkeletonBlock } from "@/components/site/Primitives";
+import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
 /** Shared input styling for admin forms (dark surface, lime focus). */
@@ -153,4 +154,16 @@ export function BarSeries({ title, points, format = (n: number) => String(n) }: 
 
 export function IdChip({ children }: { children: ReactNode }) {
   return <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] text-white/60">{children}</span>;
+}
+
+/** Shared tournament selector options for admin filters and forms. */
+export function useTournamentOptions() {
+  const tournaments = trpc.admin.tournaments.list.useQuery({});
+  return { options: (tournaments.data ?? []).map(item => ({ value: String(item.id), label: `${item.name} · ${item.status}` })), loading: tournaments.isLoading };
+}
+
+/** Shared clan selector options for admin forms. */
+export function useClanOptions() {
+  const clans = trpc.admin.clans.list.useQuery({});
+  return { options: (clans.data ?? []).map(item => ({ value: String(item.id), label: `${item.tag} · ${item.name}` })), loading: clans.isLoading };
 }

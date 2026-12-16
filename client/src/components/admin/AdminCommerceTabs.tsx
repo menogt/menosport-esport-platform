@@ -7,8 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { trpc } from "@/lib/trpc";
-import { AdminSection, AdminTable, ConfirmDialog, Field, FormDialog, IdChip, SelectField, Toolbar, dangerButton, formatDateTime, ghostButton, inputClass, optionalId, optionalText, textareaClass, toLocalInput } from "./AdminPrimitives";
-import { rowsOf, type AdminOrderRow, type AdminPaymentRow, type AdminProductRow, type AdminSponsorRow } from "./adminTypes";
+import { AdminSection, AdminTable, ConfirmDialog, Field, FormDialog, IdChip, SelectField, Toolbar, dangerButton, formatDateTime, ghostButton, inputClass, optionalId, optionalText, textareaClass, toLocalInput, useClanOptions, useTournamentOptions } from "./AdminPrimitives";
 
 const TONES = ["lime", "steel", "amber"] as const;
 
@@ -31,7 +30,7 @@ export function AdminPaymentsTab() {
         <Field label="Kind" className="w-48"><SelectField value={kind} onChange={setKind} options={[{ value: "entry_fee", label: "Entry fee" }, { value: "order", label: "Store order" }]} allLabel="All kinds" /></Field>
       </Toolbar>
       <AdminTable columns={["Payment", "User", "Kind", "Context", "Amount", "Status", "Reference", "Created", ""]} loading={payments.isLoading} error={payments.error?.message} empty={!payments.data?.length} minWidth={1080}>
-        {rowsOf<AdminPaymentRow>(payments.data).map(payment => (
+        {(payments.data ?? []).map(payment => (
           <tr key={payment.id}>
             <td><IdChip>#{payment.id}</IdChip></td>
             <td>{payment.user.name}{payment.user.email && <span className="block text-[11px] text-white/35">{payment.user.email}</span>}</td>
@@ -62,6 +61,8 @@ const emptySponsor = (): SponsorForm => ({ name: "", mark: "", logoUrl: "", webs
 export function AdminSponsorsTab() {
   const utils = trpc.useUtils();
   const sponsors = trpc.admin.sponsors.list.useQuery();
+  const { options: clanOptions } = useClanOptions();
+  const { options: tournamentOptions } = useTournamentOptions();
   const [sponsorForm, setSponsorForm] = useState<SponsorForm | null>(null);
   const [campaignForm, setCampaignForm] = useState<CampaignForm | null>(null);
   const [removeSponsor, setRemoveSponsor] = useState<{ id: number; label: string } | null>(null);
@@ -77,7 +78,7 @@ export function AdminSponsorsTab() {
   return (
     <AdminSection title="Sponsors and campaigns" description="Sponsors carry a tier and a display tone; campaigns place their message on the landing page, a tournament, a bracket, or a clan." action={<Button size="sm" onClick={() => setSponsorForm(emptySponsor())} className="bg-lime-300 text-black hover:bg-lime-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New sponsor</Button>}>
       <AdminTable columns={["Sponsor", "Tier", "Tone", "Website", "Clan", "Active", "Campaigns", ""]} loading={sponsors.isLoading} error={sponsors.error?.message} empty={!sponsors.data?.length} minWidth={1000}>
-        {rowsOf<AdminSponsorRow>(sponsors.data).map(sponsor => (
+        {(sponsors.data ?? []).map(sponsor => (
           <tr key={sponsor.id} className="align-top">
             <td><span className="mr-2 inline-grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-white/[0.06] font-mono text-[10px] font-bold text-white">{sponsor.logoUrl ? <img src={sponsor.logoUrl} alt="" className="h-full w-full object-cover" /> : sponsor.mark}</span><span className="text-white">{sponsor.name}</span> <IdChip>#{sponsor.id}</IdChip></td>
             <td className="capitalize">{sponsor.tier}</td>
@@ -113,7 +114,7 @@ export function AdminSponsorsTab() {
         <Field label="Tone"><SelectField value={sponsorForm?.tone ?? "lime"} onChange={next => setSponsorForm(prev => prev && { ...prev, tone: next })} options={TONES} /></Field>
         <Field label="Logo URL"><Input type="url" value={sponsorForm?.logoUrl ?? ""} onChange={event => setSponsorForm(prev => prev && { ...prev, logoUrl: event.target.value })} className={inputClass} /></Field>
         <Field label="Website URL"><Input type="url" value={sponsorForm?.websiteUrl ?? ""} onChange={event => setSponsorForm(prev => prev && { ...prev, websiteUrl: event.target.value })} className={inputClass} /></Field>
-        <Field label="Clan id" hint="Leave empty for a platform sponsor."><Input type="number" min={1} value={sponsorForm?.clanId ?? ""} onChange={event => setSponsorForm(prev => prev && { ...prev, clanId: event.target.value })} className={inputClass} /></Field>
+        <Field label="Clan" hint="Leave as platform for a site-wide sponsor."><SelectField value={sponsorForm?.clanId ?? ""} onChange={next => setSponsorForm(prev => prev && { ...prev, clanId: next })} options={clanOptions} allLabel="Platform sponsor" /></Field>
         <Field label="Active"><SelectField value={sponsorForm?.active ? "yes" : "no"} onChange={next => setSponsorForm(prev => prev && { ...prev, active: next === "yes" })} options={[{ value: "yes", label: "Active" }, { value: "no", label: "Inactive" }]} /></Field>
       </FormDialog>
 
@@ -125,8 +126,8 @@ export function AdminSponsorsTab() {
         <Field label="Headline" className="sm:col-span-2"><Input required minLength={2} maxLength={140} value={campaignForm?.headline ?? ""} onChange={event => setCampaignForm(prev => prev && { ...prev, headline: event.target.value })} className={inputClass} /></Field>
         <Field label="Placement"><SelectField value={campaignForm?.placement ?? "landing"} onChange={next => setCampaignForm(prev => prev && { ...prev, placement: next })} options={SPONSOR_PLACEMENTS} /></Field>
         <Field label="Active"><SelectField value={campaignForm?.active ? "yes" : "no"} onChange={next => setCampaignForm(prev => prev && { ...prev, active: next === "yes" })} options={[{ value: "yes", label: "Active" }, { value: "no", label: "Inactive" }]} /></Field>
-        <Field label="Tournament id" hint="Required for tournament and bracket placements."><Input type="number" min={1} value={campaignForm?.tournamentId ?? ""} onChange={event => setCampaignForm(prev => prev && { ...prev, tournamentId: event.target.value })} className={inputClass} /></Field>
-        <Field label="Clan id" hint="Required for clan placements."><Input type="number" min={1} value={campaignForm?.clanId ?? ""} onChange={event => setCampaignForm(prev => prev && { ...prev, clanId: event.target.value })} className={inputClass} /></Field>
+        <Field label="Tournament" hint="Used for tournament and bracket placements."><SelectField value={campaignForm?.tournamentId ?? ""} onChange={next => setCampaignForm(prev => prev && { ...prev, tournamentId: next })} options={tournamentOptions} allLabel="No specific tournament" /></Field>
+        <Field label="Clan" hint="Used for clan placements."><SelectField value={campaignForm?.clanId ?? ""} onChange={next => setCampaignForm(prev => prev && { ...prev, clanId: next })} options={clanOptions} allLabel="No specific clan" /></Field>
         <Field label="Body" className="sm:col-span-2"><Textarea maxLength={600} value={campaignForm?.body ?? ""} onChange={event => setCampaignForm(prev => prev && { ...prev, body: event.target.value })} className={textareaClass} /></Field>
         <Field label="CTA label"><Input maxLength={60} value={campaignForm?.ctaLabel ?? ""} onChange={event => setCampaignForm(prev => prev && { ...prev, ctaLabel: event.target.value })} className={inputClass} /></Field>
         <Field label="CTA URL"><Input type="url" value={campaignForm?.ctaUrl ?? ""} onChange={event => setCampaignForm(prev => prev && { ...prev, ctaUrl: event.target.value })} className={inputClass} /></Field>
@@ -150,6 +151,7 @@ const emptyProduct = (): ProductForm => ({ sku: "", name: "", description: "", c
 export function AdminProductsTab() {
   const utils = trpc.useUtils();
   const products = trpc.admin.products.list.useQuery();
+  const { options: clanOptions } = useClanOptions();
   const [form, setForm] = useState<ProductForm | null>(null);
   const [removeTarget, setRemoveTarget] = useState<{ id: number; label: string } | null>(null);
   const upsert = trpc.admin.products.upsert.useMutation({ onSuccess: () => { toast.success("Product saved"); setForm(null); void utils.admin.products.list.invalidate(); }, onError: error => toast.error("Save failed", { description: error.message }) });
@@ -158,7 +160,7 @@ export function AdminProductsTab() {
   return (
     <AdminSection title="Store products" description="Catalogue items sold through the sandbox checkout. Products with orders should be deactivated rather than removed." action={<Button size="sm" onClick={() => setForm(emptyProduct())} className="bg-lime-300 text-black hover:bg-lime-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New product</Button>}>
       <AdminTable columns={["Product", "SKU", "Category", "Price", "Inventory", "Clan", "Active", "Created", ""]} loading={products.isLoading} error={products.error?.message} empty={!products.data?.length} minWidth={1000}>
-        {rowsOf<AdminProductRow>(products.data).map(product => (
+        {(products.data ?? []).map(product => (
           <tr key={product.id}>
             <td><span className="mr-2 inline-grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-white/[0.06] text-[10px] text-white/50">{product.imageUrl ? <img src={product.imageUrl} alt="" className="h-full w-full object-cover" /> : "—"}</span><span className="text-white">{product.name}</span>{product.badge && <span className="ml-2 rounded-md bg-lime-300/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-lime-200">{product.badge}</span>}</td>
             <td className="font-mono text-xs">{product.sku}</td>
@@ -192,7 +194,7 @@ export function AdminProductsTab() {
         <Field label="Badge"><Input maxLength={40} value={form?.badge ?? ""} onChange={event => setForm(prev => prev && { ...prev, badge: event.target.value })} className={inputClass} /></Field>
         <Field label="Colour"><Input maxLength={80} value={form?.color ?? ""} onChange={event => setForm(prev => prev && { ...prev, color: event.target.value })} className={inputClass} /></Field>
         <Field label="Org label" hint="Shown when the product is not tied to a clan."><Input maxLength={80} value={form?.orgLabel ?? ""} onChange={event => setForm(prev => prev && { ...prev, orgLabel: event.target.value })} className={inputClass} /></Field>
-        <Field label="Clan id"><Input type="number" min={1} value={form?.clanId ?? ""} onChange={event => setForm(prev => prev && { ...prev, clanId: event.target.value })} className={inputClass} /></Field>
+        <Field label="Clan" hint="Leave as platform for official Meno Arena merch."><SelectField value={form?.clanId ?? ""} onChange={next => setForm(prev => prev && { ...prev, clanId: next })} options={clanOptions} allLabel="Platform merch" /></Field>
         <Field label="Active"><SelectField value={form?.active ? "yes" : "no"} onChange={next => setForm(prev => prev && { ...prev, active: next === "yes" })} options={[{ value: "yes", label: "Active" }, { value: "no", label: "Inactive" }]} /></Field>
       </FormDialog>
 
@@ -210,7 +212,7 @@ export function AdminOrdersTab() {
   return (
     <AdminSection title="Store orders" description="Every checkout with its line items. Refunds are issued from the Payments tab.">
       <AdminTable columns={["Order", "Customer", "Items", "Subtotal", "Total", "Status", "Reference", "Created"]} loading={orders.isLoading} error={orders.error?.message} empty={!orders.data?.length} minWidth={980}>
-        {rowsOf<AdminOrderRow>(orders.data).map(order => (
+        {(orders.data ?? []).map(order => (
           <tr key={order.id} className="align-top">
             <td><IdChip>ORD-{order.id}</IdChip></td>
             <td>{order.user.name}{order.user.email && <span className="block text-[11px] text-white/35">{order.user.email}</span>}</td>

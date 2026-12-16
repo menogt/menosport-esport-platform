@@ -5,7 +5,6 @@ import { StatusPill } from "@/components/StatusPill";
 import { ErrorNotice, SkeletonBlock, Stat } from "@/components/site/Primitives";
 import { trpc } from "@/lib/trpc";
 import { AdminSection, AdminTable, BarSeries, formatDateTime } from "./AdminPrimitives";
-import { rowsOf, type AdminDisputeRow, type AdminPaymentRow } from "./adminTypes";
 
 const DIRECTION_ICON = { up: ArrowUpRight, down: ArrowDownRight, flat: Minus } as const;
 const DIRECTION_TONE = { up: "text-lime-300", down: "text-red-300", flat: "text-white/40" } as const;
@@ -82,7 +81,7 @@ export function AdminOverviewTab() {
         </AdminSection>
         <AdminSection title="Latest payments">
           <AdminTable columns={["User", "Kind", "Amount", "Status", "When"]} loading={overview.isLoading} error={overview.error?.message} empty={!overview.data?.latestPayments.length} minWidth={560}>
-            {rowsOf<AdminPaymentRow>(overview.data?.latestPayments).map(payment => (
+            {(overview.data?.latestPayments ?? []).map(payment => (
               <tr key={payment.id}>
                 <td>{payment.user.name}</td>
                 <td>{payment.kind === "order" ? payment.orderRef ?? "Order" : payment.tournament?.name ?? "Entry fee"}</td>
@@ -97,7 +96,7 @@ export function AdminOverviewTab() {
 
       <AdminSection title="Latest disputes">
         <AdminTable columns={["Match", "Tournament", "Opened by", "Status", "When"]} loading={overview.isLoading} error={overview.error?.message} empty={!overview.data?.latestDisputes.length} minWidth={640}>
-          {rowsOf<AdminDisputeRow>(overview.data?.latestDisputes).map(dispute => (
+          {(overview.data?.latestDisputes ?? []).map(dispute => (
             <tr key={dispute.id}>
               <td>{dispute.match ? <Link href={`/matches/${dispute.match.id}`} className="text-white hover:text-lime-300">{dispute.match.homeTeam?.name ?? "TBD"} vs {dispute.match.awayTeam?.name ?? "TBD"}</Link> : `#${dispute.matchId}`}</td>
               <td>{dispute.match?.tournament?.name ?? "—"}</td>

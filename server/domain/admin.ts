@@ -1,10 +1,250 @@
-import type { MatchStatus, RegistrationStatus, UserRole } from "@shared/arena";
+import type { BracketKind, DisputeStatus, MatchStatus, MediaKind, PaymentStatus, ProductCategory, RegistrationStatus, SPONSOR_PLACEMENTS, SPONSOR_TIERS, TournamentFormat, TournamentStatus, UserRole } from "@shared/arena";
 import { gameSlugFor } from "@shared/games";
 import { badRequest, camel, camelRows, clean, db, fail, notFound } from "./_shared";
 import { clansById, gameMatches, safeFilter, teamsById, tournamentsById, uniqueIds, userLabel, usersById, type Viewer } from "./lookups";
 import { notify } from "./notifications";
 
 const NOTIFY_BATCH = 500;
+
+type SponsorTier = (typeof SPONSOR_TIERS)[number];
+type SponsorPlacement = (typeof SPONSOR_PLACEMENTS)[number];
+
+type UserRow = {
+  id: number;
+  name: string | null;
+  email: string | null;
+  role: UserRole;
+  avatarUrl: string | null;
+  createdAt: Date;
+  updatedAt?: Date;
+  lastSignedIn: Date;
+};
+
+type TeamRow = {
+  id: number;
+  ownerId: number;
+  captainId: number | null;
+  name: string;
+  tag: string;
+  game: string;
+  region: string | null;
+  description: string | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  wins: number;
+  losses: number;
+  lineupLockedAt: Date | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type ClanRow = {
+  id: number;
+  ownerId: number;
+  name: string;
+  tag: string;
+  region: string | null;
+  bio: string | null;
+  foundedYear: number | null;
+  logoUrl: string | null;
+  bannerUrl: string | null;
+  verified: boolean;
+  followerCount: number;
+  prizeEarningsCents: number;
+  trophies: number;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type TournamentRow = {
+  id: number;
+  name: string;
+  game: string;
+  format: TournamentFormat;
+  status: TournamentStatus;
+  startsAt: Date;
+  registrationClosesAt: Date | null;
+  checkinOpensAt: Date | null;
+  prizePoolCents: number;
+  entryFeeCents: number;
+  maxTeams: number;
+  rules: string | null;
+  sponsorName: string | null;
+  streamUrl: string | null;
+  clanEligible: boolean;
+  createdBy: number;
+  description: string | null;
+  bannerUrl: string | null;
+  bestOf: number;
+  region: string | null;
+  discordUrl: string | null;
+  bracketPublishedAt: Date | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type MatchRow = {
+  id: number;
+  tournamentId: number;
+  bracket: BracketKind;
+  round: number;
+  position: number;
+  homeTeamId: number | null;
+  awayTeamId: number | null;
+  homeScore: number;
+  awayScore: number;
+  status: MatchStatus;
+  scheduledAt: Date | null;
+  winnerTeamId: number | null;
+  bestOf: number;
+  streamUrl: string | null;
+  completedAt: Date | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type RegistrationRow = {
+  id: number;
+  tournamentId: number;
+  teamId: number;
+  registeredBy: number;
+  status: RegistrationStatus;
+  acceptedRulesAt: Date | null;
+  checkedInAt: Date | null;
+  seed: number | null;
+  paymentId: number | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type PaymentRow = {
+  id: number;
+  userId: number;
+  kind: "entry_fee" | "order";
+  tournamentId: number | null;
+  teamId: number | null;
+  orderId: number | null;
+  amountCents: number;
+  currency: string;
+  status: PaymentStatus;
+  provider: string;
+  reference: string | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type SponsorRow = {
+  id: number;
+  name: string;
+  mark: string;
+  logoUrl: string | null;
+  websiteUrl: string | null;
+  tier: SponsorTier;
+  tone: string | null;
+  clanId: number | null;
+  active: boolean;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type SponsorCampaignRow = {
+  id: number;
+  sponsorId: number;
+  tournamentId: number | null;
+  clanId: number | null;
+  placement: SponsorPlacement;
+  headline: string;
+  body: string | null;
+  ctaLabel: string | null;
+  ctaUrl: string | null;
+  startsAt: Date | null;
+  endsAt: Date | null;
+  active: boolean;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type ProductRow = {
+  id: number;
+  clanId: number | null;
+  sku: string;
+  name: string;
+  description: string | null;
+  category: ProductCategory;
+  priceCents: number;
+  currency: string;
+  imageUrl: string | null;
+  inventoryLabel: string | null;
+  badge: string | null;
+  color: string | null;
+  orgLabel: string | null;
+  active: boolean;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type OrderRow = {
+  id: number;
+  userId: number;
+  status: "draft" | "pending_checkout" | "paid" | "cancelled" | "refunded";
+  currency: string;
+  subtotalCents: number;
+  totalCents: number;
+  providerReference: string | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type OrderItemRow = {
+  orderId: number;
+  productId: number;
+  quantity: number;
+  unitPriceCents: number;
+  variantLabel: string | null;
+};
+
+type MediaAssetRow = {
+  id: number;
+  uploadedBy: number;
+  title: string;
+  description: string | null;
+  assetUrl: string;
+  thumbnailUrl: string | null;
+  game: string | null;
+  tournamentId: number | null;
+  clanId: number | null;
+  kind: MediaKind;
+  tags: string[];
+  views: number;
+  likes: number;
+  durationSeconds: number | null;
+  published: boolean;
+  createdAt: Date;
+};
+
+type AnnouncementRow = {
+  id: number;
+  tournamentId: number | null;
+  authorId: number;
+  title: string;
+  body: string;
+  pinned: boolean;
+  createdAt: Date;
+};
+
+type DisputeRow = {
+  id: number;
+  matchId: number;
+  openedBy: number;
+  reason: string;
+  status: DisputeStatus;
+  adminDecision: string | null;
+  winnerTeamId: number | null;
+  resolvedBy: number | null;
+  resolvedAt: Date | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
 
 async function count(table: string, filter?: (query: any) => any) {
   let query = db().from(table).select("id", { count: "exact", head: true });
@@ -54,7 +294,7 @@ export async function listUsers(input: { search?: string; role?: UserRole; limit
   }
   const { data, error } = await query;
   if (error) fail(error, "User lookup failed");
-  const rows = camelRows(data);
+  const rows = camelRows<UserRow>(data);
   const profiles = await usersById(rows.map(row => row.id));
   const items = rows.map(row => {
     const profile = profiles.get(row.id);
@@ -69,7 +309,7 @@ export async function setUserRole(viewer: Viewer, input: { userId: number; role:
   if (error) fail(error, "Role update failed");
   if (!data) notFound("User");
   await notify({ userId: input.userId, kind: "system", title: "Your account role changed", body: `An admin set your Meno Arena role to ${input.role}.`, href: "/dashboard" });
-  return camel(data);
+  return camel<{ id: number; name: string | null; email: string | null; role: UserRole }>(data);
 }
 
 export async function removeUser(viewer: Viewer, userId: number) {
@@ -94,7 +334,7 @@ export async function listTeamsAdmin(input: { search?: string; game?: string }) 
   }
   const { data, error } = await query;
   if (error) fail(error, "Team lookup failed");
-  const teams = camelRows(data).filter(team => gameMatches(team.game, input.game, gameSlugFor));
+  const teams = camelRows<TeamRow>(data).filter(team => gameMatches(team.game, input.game, gameSlugFor));
   const owners = await usersById(teams.map(team => team.ownerId));
   return teams.map(team => ({ ...team, gameSlug: gameSlugFor(team.game), owner: { id: team.ownerId, name: userLabel(owners.get(team.ownerId)), email: owners.get(team.ownerId)?.email ?? null } }));
 }
@@ -115,7 +355,7 @@ export async function listClansAdmin(input: { search?: string; verified?: boolea
   }
   const { data, error } = await query;
   if (error) fail(error, "Clan lookup failed");
-  const clans = camelRows(data);
+  const clans = camelRows<ClanRow>(data);
   const owners = await usersById(clans.map(clan => clan.ownerId));
   return clans.map(clan => ({ ...clan, owner: { id: clan.ownerId, name: userLabel(owners.get(clan.ownerId)), email: owners.get(clan.ownerId)?.email ?? null } }));
 }
@@ -125,7 +365,7 @@ export async function setClanVerified(input: { clanId: number; verified: boolean
   if (error) fail(error, "Clan update failed");
   if (!data) notFound("Clan");
   await notify({ userId: Number(data.owner_id), kind: "system", title: input.verified ? `${data.name} is now verified` : `${data.name} verification removed`, body: input.verified ? "Your clan carries the verified badge across the platform." : "An admin removed the verified badge from your clan.", href: `/clans/${data.id}` });
-  return camel(data);
+  return camel<ClanRow>(data);
 }
 
 export async function removeClanAdmin(clanId: number) {
@@ -144,7 +384,7 @@ export async function listTournamentsAdmin(input: { status?: string }) {
   if (input.status) query = query.eq("status", input.status);
   const { data, error } = await query;
   if (error) fail(error, "Tournament lookup failed");
-  const tournaments = camelRows(data);
+  const tournaments = camelRows<TournamentRow>(data);
   const ids = tournaments.map(t => t.id);
   const registrations = ids.length ? await db().from("tournament_registrations").select("tournament_id").in("tournament_id", ids).neq("status", "withdrawn") : { data: [], error: null };
   if (registrations.error) fail(registrations.error, "Registration count failed");
@@ -162,7 +402,7 @@ export async function removeTournamentAdmin(tournamentId: number) {
 }
 
 async function decorateMatches(rows: Record<string, any>[]) {
-  const matches = camelRows(rows);
+  const matches = camelRows<MatchRow>(rows);
   const [teams, tournaments] = await Promise.all([teamsById(matches.flatMap(match => [match.homeTeamId, match.awayTeamId, match.winnerTeamId])), tournamentsById(matches.map(match => match.tournamentId))]);
   const mini = (id: number | null) => { const team = id ? teams.get(id) : null; return team ? { id: team.id, name: team.name, tag: team.tag, logoUrl: team.logoUrl ?? null } : null; };
   return matches.map(match => ({
@@ -211,7 +451,7 @@ export async function scheduleMatch(input: { matchId: number; scheduledAt?: Date
 }
 
 async function decorateRegistrations(rows: Record<string, any>[]) {
-  const registrations = camelRows(rows);
+  const registrations = camelRows<RegistrationRow>(rows);
   const [teams, tournaments, users] = await Promise.all([teamsById(registrations.map(r => r.teamId)), tournamentsById(registrations.map(r => r.tournamentId)), usersById(registrations.map(r => r.registeredBy))]);
   return registrations.map(reg => ({
     ...reg,
@@ -247,7 +487,7 @@ export async function setRegistrationStatus(input: { registrationId: number; sta
 // ---------------------------------------------------------------------------
 
 async function decoratePayments(rows: Record<string, any>[]) {
-  const payments = camelRows(rows);
+  const payments = camelRows<PaymentRow>(rows);
   const [users, tournaments, teams] = await Promise.all([usersById(payments.map(p => p.userId)), tournamentsById(payments.map(p => p.tournamentId)), teamsById(payments.map(p => p.teamId))]);
   return payments.map(payment => ({
     ...payment,
@@ -292,9 +532,10 @@ export async function listSponsorsAdmin() {
   const [sponsors, campaigns] = await Promise.all([db().from("sponsors").select("*").order("name"), db().from("sponsor_campaigns").select("*").order("created_at", { ascending: false })]);
   if (sponsors.error) fail(sponsors.error, "Sponsor lookup failed");
   if (campaigns.error) fail(campaigns.error, "Campaign lookup failed");
-  const campaignRows = camelRows(campaigns.data);
-  const clans = await clansById(camelRows(sponsors.data).map(s => s.clanId));
-  return camelRows(sponsors.data).map(sponsor => ({ ...sponsor, clan: (c => c ? { id: c.id, name: c.name, tag: c.tag } : null)(sponsor.clanId ? clans.get(sponsor.clanId) : null), campaigns: campaignRows.filter(c => c.sponsorId === sponsor.id) }));
+  const sponsorRows = camelRows<SponsorRow>(sponsors.data);
+  const campaignRows = camelRows<SponsorCampaignRow>(campaigns.data);
+  const clans = await clansById(sponsorRows.map(s => s.clanId));
+  return sponsorRows.map(sponsor => ({ ...sponsor, clan: (c => c ? { id: c.id, name: c.name, tag: c.tag } : null)(sponsor.clanId ? clans.get(sponsor.clanId) : null), campaigns: campaignRows.filter(c => c.sponsorId === sponsor.id) }));
 }
 
 export async function upsertSponsor(input: { id?: number; name: string; mark: string; logoUrl?: string; websiteUrl?: string; tier: string; tone: string; clanId?: number | null; active?: boolean }) {
@@ -302,7 +543,7 @@ export async function upsertSponsor(input: { id?: number; name: string; mark: st
   const result = input.id ? await db().from("sponsors").update(row).eq("id", input.id).select().maybeSingle() : await db().from("sponsors").insert(row).select().single();
   if (result.error) fail(result.error, "Sponsor save failed");
   if (!result.data) notFound("Sponsor");
-  return camel(result.data);
+  return camel<SponsorRow>(result.data);
 }
 
 export async function removeSponsor(sponsorId: number) {
@@ -320,7 +561,7 @@ export async function upsertCampaign(input: { id?: number; sponsorId: number; to
   const result = input.id ? await db().from("sponsor_campaigns").update(row).eq("id", input.id).select().maybeSingle() : await db().from("sponsor_campaigns").insert(row).select().single();
   if (result.error) fail(result.error, "Campaign save failed");
   if (!result.data) notFound("Campaign");
-  return camel(result.data);
+  return camel<SponsorCampaignRow>(result.data);
 }
 
 export async function removeCampaign(campaignId: number) {
@@ -333,7 +574,7 @@ export async function removeCampaign(campaignId: number) {
 export async function listProductsAdmin() {
   const { data, error } = await db().from("products").select("*").order("created_at", { ascending: false });
   if (error) fail(error, "Product lookup failed");
-  const products = camelRows(data);
+  const products = camelRows<ProductRow>(data);
   const clans = await clansById(products.map(p => p.clanId));
   return products.map(product => ({ ...product, clan: (c => c ? { id: c.id, name: c.name, tag: c.tag } : null)(product.clanId ? clans.get(product.clanId) : null) }));
 }
@@ -346,7 +587,7 @@ export async function upsertProduct(input: { id?: number; sku: string; name: str
   const result = input.id ? await db().from("products").update(row).eq("id", input.id).select().maybeSingle() : await db().from("products").insert(row).select().single();
   if (result.error) fail(result.error, "Product save failed");
   if (!result.data) notFound("Product");
-  return camel(result.data);
+  return camel<ProductRow>(result.data);
 }
 
 export async function removeProduct(productId: number) {
@@ -360,13 +601,13 @@ export async function listOrdersAdmin() {
   db();
   const { data, error } = await db().from("orders").select("*").order("created_at", { ascending: false }).limit(300);
   if (error) fail(error, "Order lookup failed");
-  const orders = camelRows(data);
+  const orders = camelRows<OrderRow>(data);
   const orderIds = orders.map(order => order.id);
   const [users, items] = await Promise.all([usersById(orders.map(order => order.userId)), orderIds.length ? db().from("order_items").select("*").in("order_id", orderIds) : Promise.resolve({ data: [], error: null })]);
   if (items.error) fail(items.error, "Order items lookup failed");
-  const itemRows = camelRows(items.data);
+  const itemRows = camelRows<OrderItemRow>(items.data);
   const products = await db().from("products").select("id, sku, name").in("id", uniqueIds(itemRows.map(item => item.productId)).concat(0));
-  const productById = new Map(camelRows(products.data).map(product => [product.id, product]));
+  const productById = new Map(camelRows<{ id: number; sku: string; name: string }>(products.data).map(product => [product.id, product]));
   return orders.map(order => ({
     ...order,
     user: (u => ({ id: order.userId, name: userLabel(u), email: u?.email ?? null }))(users.get(order.userId)),
@@ -383,7 +624,7 @@ export async function listMediaAdmin(input: { published?: boolean }) {
   if (input.published !== undefined) query = query.eq("published", input.published);
   const { data, error } = await query;
   if (error) fail(error, "Media lookup failed");
-  const assets = camelRows(data);
+  const assets = camelRows<MediaAssetRow>(data);
   const users = await usersById(assets.map(asset => asset.uploadedBy));
   return assets.map(asset => ({ ...asset, uploader: (u => ({ id: asset.uploadedBy, name: userLabel(u), handle: u?.handle ?? null }))(users.get(asset.uploadedBy)) }));
 }
@@ -392,7 +633,7 @@ export async function setMediaPublished(input: { mediaId: number; published: boo
   const { data, error } = await db().from("media_assets").update({ published: input.published }).eq("id", input.mediaId).select().maybeSingle();
   if (error) fail(error, "Media update failed");
   if (!data) notFound("Media");
-  return camel(data);
+  return camel<MediaAssetRow>(data);
 }
 
 export async function removeMediaAdmin(mediaId: number) {
@@ -405,7 +646,7 @@ export async function removeMediaAdmin(mediaId: number) {
 export async function listAnnouncements() {
   const { data, error } = await db().from("announcements").select("*").order("pinned", { ascending: false }).order("created_at", { ascending: false }).limit(200);
   if (error) fail(error, "Announcement lookup failed");
-  const announcements = camelRows(data);
+  const announcements = camelRows<AnnouncementRow>(data);
   const [authors, tournaments] = await Promise.all([usersById(announcements.map(a => a.authorId)), tournamentsById(announcements.map(a => a.tournamentId))]);
   return announcements.map(announcement => ({
     ...announcement,
@@ -445,7 +686,7 @@ export async function createAnnouncement(viewer: Viewer, input: { title: string;
   for (let index = 0; index < recipients.length; index += NOTIFY_BATCH) {
     await notify(recipients.slice(index, index + NOTIFY_BATCH).map(userId => ({ userId, kind, title: input.title.trim(), body, href })));
   }
-  return { ...camel(data), notified: recipients.length };
+  return { ...camel<AnnouncementRow>(data), notified: recipients.length };
 }
 
 export async function removeAnnouncement(announcementId: number) {
@@ -456,7 +697,7 @@ export async function removeAnnouncement(announcementId: number) {
 }
 
 async function decorateDisputes(rows: Record<string, any>[]) {
-  const disputes = camelRows(rows);
+  const disputes = camelRows<DisputeRow>(rows);
   const matchIds = uniqueIds(disputes.map(d => d.matchId));
   const matches = matchIds.length ? await db().from("matches").select("*").in("id", matchIds) : { data: [], error: null };
   if (matches.error) fail(matches.error, "Match lookup failed");

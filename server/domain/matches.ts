@@ -198,8 +198,7 @@ export function resolveResult(matches: BracketMatchLike[], matchId: number, winn
  * Re-derive losers-bracket advancement links from the actual per-round match
  * counts: a round that feeds an equally sized round advances 1:1 into the home
  * slot; a round that feeds a half-sized round pairs adjacent winners.
- * (planDoubleElimination has the parity of these two cases swapped for
- * brackets larger than four teams, which strands one lower-bracket winner.)
+ * Kept as an idempotent safeguard over planDoubleElimination().
  */
 export function repairDoubleEliminationLinks(plan: PlannedMatch[]): PlannedMatch[] {
   const perRound = new Map<number, number>();

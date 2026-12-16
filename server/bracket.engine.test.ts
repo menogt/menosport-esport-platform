@@ -150,14 +150,10 @@ describe("double elimination", () => {
     expect(find(result.matches, "grand_final", 2, 1).homeTeamId).toBeNull();
   });
 
-  it("repairs the lower-bracket links the engine mis-wires for eight-slot brackets", () => {
-    const raw = planDoubleElimination(ids(8));
-    const dangling = raw.filter(match => match.nextMatchKey && !raw.some(other => other.key === match.nextMatchKey));
-    expect(dangling.map(match => match.key)).toEqual(["L2-2"]);
-
-    const repaired = repairDoubleEliminationLinks(raw);
-    expect(repaired.every(match => !match.nextMatchKey || repaired.some(other => other.key === match.nextMatchKey))).toBe(true);
-    const link = (key: string) => repaired.find(match => match.key === key);
+  it("wires lower-bracket links cleanly for eight- and sixteen-slot brackets", () => {
+    const eight = planDoubleElimination(ids(8));
+    expect(eight.every(match => !match.nextMatchKey || eight.some(other => other.key === match.nextMatchKey))).toBe(true);
+    const link = (key: string) => eight.find(match => match.key === key);
     expect(link("L1-1")).toMatchObject({ nextMatchKey: "L2-1", nextMatchSlot: "home" });
     expect(link("L1-2")).toMatchObject({ nextMatchKey: "L2-2", nextMatchSlot: "home" });
     expect(link("L2-1")).toMatchObject({ nextMatchKey: "L3-1", nextMatchSlot: "home" });
@@ -167,13 +163,24 @@ describe("double elimination", () => {
     // Upper-bracket drops are untouched and every lower-bracket away slot in an even round is reserved for one.
     expect(link("W2-1")).toMatchObject({ loserNextMatchKey: "L2-2", loserNextMatchSlot: "away" });
     expect(link("W3-1")).toMatchObject({ loserNextMatchKey: "L4-1", loserNextMatchSlot: "away" });
-    // Four-team brackets are already correct and stay identical.
+
+    // Sixteen-team bracket has no dangling links and repairDoubleEliminationLinks is an idempotent no-op.
+    const sixteen = planDoubleElimination(ids(16));
+    expect(sixteen.every(match => !match.nextMatchKey || sixteen.some(other => other.key === match.nextMatchKey))).toBe(true);
+    expect(sixteen.find(match => match.key === "L1-4")).toMatchObject({ nextMatchKey: "L2-4", nextMatchSlot: "home" });
+    expect(sixteen.find(match => match.key === "L2-4")).toMatchObject({ nextMatchKey: "L3-2", nextMatchSlot: "away" });
+    expect(sixteen.find(match => match.key === "L3-2")).toMatchObject({ nextMatchKey: "L4-2", nextMatchSlot: "home" });
+    expect(sixteen.find(match => match.key === "L4-2")).toMatchObject({ nextMatchKey: "L5-1", nextMatchSlot: "away" });
+    expect(sixteen.find(match => match.key === "L5-1")).toMatchObject({ nextMatchKey: "L6-1", nextMatchSlot: "home" });
+    expect(sixteen.find(match => match.key === "L6-1")).toMatchObject({ nextMatchKey: "GF-1", nextMatchSlot: "away" });
+    expect(repairDoubleEliminationLinks(eight)).toEqual(eight);
+    expect(repairDoubleEliminationLinks(sixteen)).toEqual(sixteen);
     expect(repairDoubleEliminationLinks(planDoubleElimination(ids(4)))).toEqual(planDoubleElimination(ids(4)));
     expect(planTournamentBracket("single_elimination", ids(5))).toEqual(planSingleElimination(ids(5)));
   });
 
   it.each([3, 5, 6, 7, 8, 12, 16])("cascades lower-bracket byes and completes with %i teams", teamCount => {
-    const plan = planTournamentBracket("double_elimination", ids(teamCount));
+    const plan = planDoubleElimination(ids(teamCount));
     const { matches, champion } = simulateBracket(plan, "double_elimination", { idBase: 300, seedOrder: ids(teamCount), bestOf: 3 });
     expect(champion).not.toBeNull();
     const unfinished = matches.filter(match => match.status !== "completed" && !(match.bracket === "grand_final" && match.round === 2));

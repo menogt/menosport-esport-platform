@@ -159,7 +159,9 @@ export function planDoubleElimination(teamIds: number[]): PlannedMatch[] {
     const matchCount = size / 2 ** (Math.ceil(round / 2) + 1);
     for (let position = 1; position <= matchCount; position++) {
       const isLast = round === losersRounds;
-      const dropRound = round % 2 === 0; // even rounds consolidate 1:1, odd rounds pair two lower teams
+      // Odd rounds feed the next equal-sized drop-in round 1:1 into "home";
+      // even rounds halve the field by pairing adjacent winners into "home"/"away".
+      const feedsDropRound = round % 2 === 1;
       losers.push({
         key: `L${round}-${position}`,
         bracket: "losers",
@@ -167,8 +169,8 @@ export function planDoubleElimination(teamIds: number[]): PlannedMatch[] {
         position,
         homeTeamId: null,
         awayTeamId: null,
-        nextMatchKey: isLast ? "GF-1" : `L${round + 1}-${dropRound ? position : Math.ceil(position / 2)}`,
-        nextMatchSlot: isLast ? "away" : dropRound ? "home" : position % 2 === 1 ? "home" : "away",
+        nextMatchKey: isLast ? "GF-1" : `L${round + 1}-${feedsDropRound ? position : Math.ceil(position / 2)}`,
+        nextMatchSlot: isLast ? "away" : feedsDropRound ? "home" : position % 2 === 1 ? "home" : "away",
         loserNextMatchKey: null,
         loserNextMatchSlot: null,
         status: "upcoming",
