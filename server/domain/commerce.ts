@@ -5,6 +5,83 @@ import { badRequest, camel, camelRows, clean, db, fail, forbidden, hasDb, notFou
 import { clanAccess, clansById, isAdmin, safeFilter, teamsById, tournamentsById, uniqueIds, userLabel, usersById, type Viewer } from "./lookups";
 import { fallbackCampaigns, fallbackIntegrations, fallbackProducts, fallbackSponsors, fallbackStreamSchedule } from "./seed";
 
+type SponsorRow = {
+  id: number;
+  name: string;
+  mark: string;
+  logoUrl: string | null;
+  websiteUrl: string | null;
+  tier: "presenting" | "partner" | "supporting";
+  tone: string | null;
+  clanId: number | null;
+  active: boolean;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type ProductRow = {
+  id: number;
+  clanId: number | null;
+  sku: string;
+  name: string;
+  description: string | null;
+  category: ProductCategory;
+  priceCents: number;
+  currency: string;
+  imageUrl: string | null;
+  inventoryLabel: string | null;
+  badge: string | null;
+  color: string | null;
+  orgLabel: string | null;
+  active: boolean;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type OrderRow = {
+  id: number;
+  userId: number;
+  status: "draft" | "pending_checkout" | "paid" | "cancelled" | "refunded";
+  currency: string;
+  subtotalCents: number;
+  totalCents: number;
+  providerReference: string | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type OrderItemRow = {
+  orderId: number;
+  productId: number;
+  quantity: number;
+  unitPriceCents: number;
+  variantLabel: string | null;
+};
+
+type PaymentRow = {
+  id: number;
+  userId: number;
+  kind: "entry_fee" | "order";
+  tournamentId: number | null;
+  teamId: number | null;
+  orderId: number | null;
+  amountCents: number;
+  currency: string;
+  status: "pending" | "succeeded" | "failed" | "refunded";
+  provider: string;
+  reference: string | null;
+  createdAt: Date;
+  updatedAt?: Date;
+};
+
+type OrderProductSummary = {
+  id: number;
+  sku: string;
+  name: string;
+  imageUrl: string | null;
+  category: ProductCategory;
+};
+
 // ---------------------------------------------------------------------------
 // Sponsors
 // ---------------------------------------------------------------------------
@@ -46,7 +123,7 @@ export async function listSponsors() {
   if (campaigns.error) fail(campaigns.error, "Campaign lookup failed");
   const counts = new Map<number, number>();
   for (const row of campaigns.data ?? []) counts.set(Number(row.sponsor_id), (counts.get(Number(row.sponsor_id)) ?? 0) + 1);
-  return camelRows(sponsors.data).map(sponsor => ({ ...sponsor, tone: sponsor.tone ?? "lime", campaignCount: counts.get(sponsor.id) ?? 0 }));
+  return camelRows<SponsorRow>(sponsors.data).map(sponsor => ({ ...sponsor, tone: sponsor.tone ?? "lime", campaignCount: counts.get(sponsor.id) ?? 0 }));
 }
 
 // ---------------------------------------------------------------------------
@@ -54,7 +131,7 @@ export async function listSponsors() {
 // ---------------------------------------------------------------------------
 
 async function decorateProducts(rows: Record<string, any>[]) {
-  const products = camelRows(rows);
+  const products = camelRows<ProductRow>(rows);
   const clans = await clansById(products.map(product => product.clanId));
   return products.map(product => {
     const clan = product.clanId ? clans.get(product.clanId) : null;
@@ -113,7 +190,7 @@ export async function checkout(viewer: Viewer, input: { items: Array<{ productId
   const lines = Array.from(merged.values());
   const { data: productRows, error: productError } = await db().from("products").select("*").in("id", uniqueIds(lines.map(line => line.productId)));
   if (productError) fail(productError, "Product lookup failed");
-  const products = new Map(camelRows(productRows).map(product => [product.id, product]));
+  const products = new Map(camelRows<ProductRow>(productRows).map(product => [product.id, product]));
   for (const line of lines) {
     const product = products.get(line.productId);
     if (!product) notFound(`Product #${line.productId}`);
@@ -144,9 +221,9 @@ export async function checkout(viewer: Viewer, input: { items: Array<{ productId
   if (paid.error) fail(paid.error, "Order settlement failed");
 
   return {
-    order: camel(paid.data),
-    items: camelRows(items.data).map(item => ({ ...item, product: (({ id, sku, name, imageUrl, category }) => ({ id, sku, name, imageUrl: imageUrl ?? null, category }))(products.get(item.productId)!) })),
-    payment: camel(payment.data),
+    order: camel<OrderRow>(paid.data),
+    items: camelRows<OrderItemRow>(items.data).map(item => ({ ...item, product: (({ id, sku, name, imageUrl, category }) => ({ id, sku, name, imageUrl: imageUrl ?? null, category }))(products.get(item.productId)!) })),
+    payment: camel<PaymentRow>(payment.data),
     receiptEmail: clean(input.email) ?? viewer.email ?? null,
   };
 }
@@ -155,7 +232,7 @@ export async function myOrders(viewer: Viewer) {
   if (!hasDb()) return [];
   const { data, error } = await db().from("orders").select("*").eq("user_id", viewer.id).order("created_at", { ascending: false }).limit(50);
   if (error) fail(error, "Order lookup failed");
-  const orders = camelRows(data);
+  const orders = camelRows<OrderRow>(data);
   const orderIds = orders.map(order => order.id);
   if (!orderIds.length) return [];
   const [items, payments] = await Promise.all([
@@ -167,9 +244,9 @@ export async function myOrders(viewer: Viewer) {
   const productIds = uniqueIds((items.data ?? []).map((row: any) => Number(row.product_id)));
   const products = productIds.length ? await db().from("products").select("id, sku, name, image_url, category").in("id", productIds) : { data: [], error: null };
   if (products.error) fail(products.error, "Product lookup failed");
-  const productById = new Map(camelRows(products.data).map(product => [product.id, product]));
-  const itemRows = camelRows(items.data);
-  const paymentRows = camelRows(payments.data);
+  const productById = new Map(camelRows<OrderProductSummary>(products.data).map(product => [product.id, product]));
+  const itemRows = camelRows<OrderItemRow>(items.data);
+  const paymentRows = camelRows<PaymentRow>(payments.data);
   return orders.map(order => ({
     ...order,
     items: itemRows.filter(item => item.orderId === order.id).map(item => ({ ...item, product: productById.get(item.productId) ?? null })),

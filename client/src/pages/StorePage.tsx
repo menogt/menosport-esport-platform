@@ -10,19 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { inferRouterOutputs } from "@trpc/server";
+import type { AppRouter } from "../../../server/routers";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
 type CartLine = { productId: number; sku: string; name: string; priceCents: number; currency: string; quantity: number; variantLabel: string; orgLabel: string };
-/**
- * Server rows are spread from `Record<string, any>` on the database path, so the
- * inferred tRPC output only carries the common keys. These views name the fields
- * the API actually returns (see `server/domain/commerce.ts` and `server/domain/seed.ts`).
- */
-type CatalogProduct = { id: number; sku: string; name: string; description?: string | null; category: ProductCategory; priceCents: number; currency: string; imageUrl?: string | null; inventoryLabel?: string | null; badge?: string | null; color?: string | null; orgLabel?: string | null; clanId?: number | null; clan?: { name: string; tag: string } | null };
-type OrderItemView = { id: number; productId: number; quantity: number; unitPriceCents: number; variantLabel?: string | null; product: { id?: number; sku?: string; name?: string } | null };
-type OrderView = { id: number; status?: string | null; currency?: string | null; totalCents: number; createdAt?: string | Date | null; providerReference?: string | null; items: OrderItemView[]; payment: { reference?: string | null; provider?: string | null } | null };
+type RouterOutputs = inferRouterOutputs<AppRouter>;
+type CatalogProduct = RouterOutputs["store"]["catalog"][number];
+type CheckoutReceipt = RouterOutputs["store"]["checkout"];
 
 const CATEGORY_LABEL: Record<ProductCategory, string> = { jersey: "Jerseys", hoodie: "Hoodies", accessory: "Accessories", digital: "Digital" };
 const CART_KEY = "meno-arena-cart";
@@ -53,7 +50,7 @@ function ProductArt({ product, className }: { product: CatalogProduct; className
 
 function ProductDialog({ sku, onClose, onAdd }: { sku: string | null; onClose: () => void; onAdd: (product: CatalogProduct, quantity: number, variantLabel: string) => void }) {
   const product = trpc.store.product.useQuery({ sku: sku ?? "" }, { enabled: Boolean(sku), retry: false });
-  const item = product.data as CatalogProduct | undefined;
+  const item = product.data;
   const [quantity, setQuantity] = useState(1);
   const [variant, setVariant] = useState("");
   useEffect(() => { setQuantity(1); setVariant(""); }, [sku]);
@@ -95,7 +92,7 @@ function ProductDialog({ sku, onClose, onAdd }: { sku: string | null; onClose: (
 
 function OrderHistory() {
   const orders = trpc.store.orders.mine.useQuery();
-  const rows = (orders.data ?? []) as OrderView[];
+  const rows = orders.data ?? [];
   return (
     <Panel eyebrow="Sandbox orders" title="Order history">
       {orders.isLoading ? <SkeletonBlock className="h-24" /> : orders.error ? <ErrorNotice message={orders.error.message} /> : !rows.length ? (
@@ -109,7 +106,7 @@ function OrderHistory() {
                 <div className="flex items-center gap-2"><StatusPill status={String(order.status ?? "pending")} label={String(order.status ?? "pending").replace(/_/g, " ")} /><span className="font-mono text-sm font-bold text-white">{formatCents(order.totalCents, order.currency ?? "USD")}</span></div>
               </div>
               <ul className="mt-2 space-y-1 text-xs text-white/55">
-                {(order.items ?? []).map(item => <li key={item.id}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel && item.variantLabel !== "default" ? ` (${item.variantLabel})` : ""} — {formatCents(item.unitPriceCents * item.quantity, order.currency ?? "USD")}</li>)}
+                {(order.items ?? []).map(item => <li key={`${item.productId}-${item.variantLabel ?? "default"}`}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel && item.variantLabel !== "default" ? ` (${item.variantLabel})` : ""} — {formatCents(item.unitPriceCents * item.quantity, order.currency ?? "USD")}</li>)}
               </ul>
               {order.payment?.reference && <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">Ref {order.payment.reference} · {order.payment.provider}</p>}
             </li>
@@ -130,17 +127,17 @@ export default function StorePage() {
   const [activeSku, setActiveSku] = useState<string | null>(null);
   const [cart, setCart] = useState<CartLine[]>(() => loadCart());
   const [email, setEmail] = useState("");
-  const [receipt, setReceipt] = useState<any | null>(null);
+  const [receipt, setReceipt] = useState<CheckoutReceipt | null>(null);
 
   useEffect(() => { try { localStorage.setItem(CART_KEY, JSON.stringify(cart)); } catch { /* storage unavailable */ } }, [cart]);
   useEffect(() => { if (user?.email && !email) setEmail(user.email); }, [user?.email, email]);
 
   const catalog = trpc.store.catalog.useQuery({ category: category || undefined, clanId: clanId || undefined, search: search.trim() || undefined });
-  const products = (catalog.data ?? []) as CatalogProduct[];
+  const products = catalog.data ?? [];
   const facets = trpc.store.catalog.useQuery({});
   const orgs = useMemo(() => {
     const map = new Map<number, string>();
-    for (const product of (facets.data ?? []) as CatalogProduct[]) if (product.clanId && product.clan) map.set(product.clanId, `${product.clan.tag} · ${product.clan.name}`);
+    for (const product of facets.data ?? []) if (product.clanId && product.clan) map.set(product.clanId, `${product.clan.tag} · ${product.clan.name}`);
     return Array.from(map.entries());
   }, [facets.data]);
 
@@ -266,7 +263,7 @@ export default function StorePage() {
             {receipt && (
               <Panel eyebrow="Order confirmed" title={<span className="inline-flex items-center gap-2"><PackageCheck className="h-5 w-5 text-lime-300" /> Sandbox order #{receipt.order.id}</span>} className="border-lime-300/30 bg-lime-300/[0.05]" action={<button type="button" onClick={() => setReceipt(null)} className="text-white/40 hover:text-white" aria-label="Dismiss receipt"><X className="h-4 w-4" /></button>}>
                 <ul className="space-y-1 text-xs text-white/70">
-                  {(receipt.items ?? []).map((item: any) => <li key={item.id}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel && item.variantLabel !== "default" ? ` (${item.variantLabel})` : ""}</li>)}
+                  {(receipt.items ?? []).map(item => <li key={`${item.productId}-${item.variantLabel ?? "default"}`}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel && item.variantLabel !== "default" ? ` (${item.variantLabel})` : ""}</li>)}
                 </ul>
                 <div className="mt-3 flex justify-between border-t border-white/10 pt-3 font-mono text-xs"><span className="text-white/55">Total</span><span className="font-bold text-white">{formatCents(receipt.order.totalCents, receipt.order.currency ?? "USD")}</span></div>
                 <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">Ref {receipt.payment?.reference ?? receipt.order.providerReference} · {receipt.receiptEmail ? `receipt to ${receipt.receiptEmail}` : "no receipt email"}</p>

@@ -9,8 +9,6 @@ import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
 type Placement = (typeof SPONSOR_PLACEMENTS)[number];
-/** Fields `sponsors.list()` returns (the DB path spreads untyped rows, so the inferred output is narrower than the data). */
-type SponsorView = { id: number; name: string; mark: string; logoUrl: string | null; websiteUrl?: string | null; tier: string; tone: string; clanId: number | null; campaignCount: number };
 
 const PLACEMENT_COPY: Record<Placement, { label: string; detail: string; href: string }> = {
   tournament: { label: "Tournament", detail: "Presenting slot on tournament pages, registration, and the match room header.", href: "/tournaments" },
@@ -32,7 +30,7 @@ export default function SponsorsPage() {
   const landing = trpc.sponsors.featured.useQuery({ placement: "landing" });
   const campaigns = trpc.sponsors.featured.useQuery({});
   const sponsors = trpc.sponsors.list.useQuery();
-  const partners = (sponsors.data ?? []) as SponsorView[];
+  const partners = sponsors.data ?? [];
 
   const byPlacement = (placement: Placement) => (campaigns.data ?? []).filter(campaign => campaign.placement === placement);
 
