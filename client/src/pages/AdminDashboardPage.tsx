@@ -66,12 +66,10 @@ export default function AdminDashboardPage() {
             />
           ) : (
             <Tabs value={tab} onValueChange={selectTab} className="gap-6">
-              <div className="overflow-x-auto pb-1">
-                <TabsList className="h-auto w-max gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
-                  {TABS.map(item => <TabsTrigger key={item.value} value={item.value} className="rounded-xl px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-white/55 data-[state=active]:bg-lime-300 data-[state=active]:text-black data-[state=active]:shadow-none">{item.label}</TabsTrigger>)}
-                </TabsList>
-              </div>
-              {TABS.map(item => <TabsContent key={item.value} value={item.value}><item.component /></TabsContent>)}
+              <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
+                {TABS.map(item => <TabsTrigger key={item.value} value={item.value} className="flex-none rounded-xl px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-white/55 data-[state=active]:bg-lime-300 data-[state=active]:text-black data-[state=active]:shadow-none">{item.label}</TabsTrigger>)}
+              </TabsList>
+              {TABS.map(item => <TabsContent key={item.value} value={item.value} className="min-w-0"><item.component /></TabsContent>)}
             </Tabs>
           )}
         </div>

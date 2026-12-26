@@ -164,9 +164,9 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
         </Sidebar>
         <div className={`absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-lime-300/20 ${isCollapsed ? "hidden" : ""}`} onMouseDown={() => setIsResizing(true)} />
       </div>
-      <SidebarInset className="bg-[#070907]">
+      <SidebarInset className="min-w-0 overflow-x-hidden bg-[#070907]">
         {isMobile && <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-white/[0.07] bg-[#090c09]/90 px-3 backdrop-blur"><SidebarTrigger className="h-9 w-9 rounded-lg text-white" /><span className="flex-1 truncate text-sm font-semibold text-white">{activeMenuItem?.label ?? "Arena"}</span>{user && <NotificationBell userId={user.id} />}</div>}
-        <main className="min-h-screen">{children}</main>
+        <main className="min-h-screen min-w-0">{children}</main>
       </SidebarInset>
     </>
   );
