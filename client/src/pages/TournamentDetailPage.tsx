@@ -2,14 +2,15 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Link, useParams } from "wouter";
 import { toast } from "sonner";
 import type { inferRouterOutputs } from "@trpc/server";
-import { AlertTriangle, ArrowUpRight, CalendarClock, ExternalLink, Flag, GitBranch, Megaphone, MessageCircle, Pin, Play, Radio, Shield, Trophy, Users } from "lucide-react";
-import { FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, formatCents, ordinal, type TournamentStatus } from "@shared/arena";
+import { AlertTriangle, ArrowUpRight, CalendarClock, ExternalLink, Flag, GitBranch, Megaphone, MessageCircle, Pencil, Pin, Play, Radio, Shield, Trophy, Users } from "lucide-react";
+import { FORMAT_LABELS, TOURNAMENT_FORMATS, TOURNAMENT_STATUS_LABELS, formatCents, ordinal, type TournamentFormat, type TournamentStatus } from "@shared/arena";
 import { findGame } from "@shared/games";
 import type { AppRouter } from "../../../server/routers";
 import { useAuth } from "@/_core/hooks/useAuth";
 import PublicLayout from "@/components/site/PublicLayout";
 import { EmptyState, ErrorNotice, Panel, SkeletonBlock, Stat } from "@/components/site/Primitives";
 import GameHeaderBanner from "@/components/GameHeaderBanner";
+import { GameSelect } from "@/components/GameSelect";
 import { GameThumb } from "@/components/GameThumb";
 import BracketView, { BracketLegend } from "@/components/BracketView";
 import { StandingsTable } from "@/components/StandingsTable";
@@ -50,6 +51,14 @@ const STATUS_FLOW: Record<TournamentStatus, TournamentStatus[]> = {
 
 const fmtDate = (value: Date | string | null | undefined, withTime = true) =>
   value ? new Date(value).toLocaleString([], withTime ? { month: "short", day: "numeric", year: "numeric", hour: "2-digit", minute: "2-digit" } : { month: "short", day: "numeric", year: "numeric" }) : "TBD";
+
+function toLocalInput(value: Date | string | null | undefined): string {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
 
 const fieldClass = "mt-2 border-white/10 bg-white/[0.04] text-white placeholder:text-white/30";
 const selectClass = "mt-2 h-10 w-full rounded-md border border-white/10 bg-white/[0.04] px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-lime-300/60 [&>option]:bg-[#101510]";
@@ -331,6 +340,7 @@ function RegisterDialog({ open, onOpenChange, tournament, teams, onRegistered }:
 function OrganizerControls({ tournament, hasMatches }: { tournament: TournamentDetail; hasMatches: boolean }) {
   const utils = trpc.useUtils();
   const [checkedInOnly, setCheckedInOnly] = useState(true);
+  const [editOpen, setEditOpen] = useState(false);
   const refresh = () => Promise.all([utils.tournaments.byId.invalidate({ tournamentId: tournament.id }), utils.matches.byTournament.invalidate({ tournamentId: tournament.id }), utils.tournaments.standings.invalidate({ tournamentId: tournament.id })]);
 
   const setStatus = trpc.tournaments.setStatus.useMutation({
@@ -348,10 +358,18 @@ function OrganizerControls({ tournament, hasMatches }: { tournament: TournamentD
 
   const nextStatuses = STATUS_FLOW[tournament.status];
   const canGenerate = tournament.status === "checkin" || tournament.status === "live";
+  const canEdit = tournament.status !== "completed" && tournament.status !== "cancelled";
 
   return (
     <div className="mt-6 space-y-4 border-t border-white/10 pt-5">
-      <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-lime-300">Organizer controls</p>
+      <div className="flex items-center justify-between gap-2">
+        <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-lime-300">Organizer controls</p>
+        {canEdit && (
+          <Button size="sm" variant="outline" onClick={() => setEditOpen(true)} className="h-7 rounded-lg border-white/15 bg-white/[0.04] px-2.5 text-xs text-white hover:bg-white/[0.08]">
+            <Pencil className="mr-1.5 h-3 w-3" />Edit details
+          </Button>
+        )}
+      </div>
       {nextStatuses.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {nextStatuses.map(status => (
@@ -388,7 +406,143 @@ function OrganizerControls({ tournament, hasMatches }: { tournament: TournamentD
           )}
         </div>
       )}
+      {canEdit && <EditTournamentDialog open={editOpen} onOpenChange={setEditOpen} tournament={tournament} onSaved={() => { setEditOpen(false); void refresh(); }} />}
     </div>
+  );
+}
+
+function EditTournamentDialog({ open, onOpenChange, tournament, onSaved }: { open: boolean; onOpenChange: (value: boolean) => void; tournament: TournamentDetail; onSaved: () => void }) {
+  const bracketLocked = Boolean(tournament.bracketPublishedAt);
+  const [name, setName] = useState(tournament.name);
+  const [game, setGame] = useState(tournament.game);
+  const [format, setFormat] = useState<TournamentFormat>(tournament.format);
+  const [bestOf, setBestOf] = useState(String(tournament.bestOf));
+  const [maxTeams, setMaxTeams] = useState(String(tournament.maxTeams));
+  const [startsAt, setStartsAt] = useState(() => toLocalInput(tournament.startsAt));
+  const [registrationClosesAt, setRegistrationClosesAt] = useState(() => toLocalInput(tournament.registrationClosesAt));
+  const [prizePool, setPrizePool] = useState(() => (tournament.prizePoolCents / 100).toFixed(2));
+  const [entryFee, setEntryFee] = useState(() => (tournament.entryFeeCents / 100).toFixed(2));
+  const [region, setRegion] = useState(tournament.region ?? "");
+  const [sponsorName, setSponsorName] = useState(tournament.sponsorName ?? "");
+  const [streamUrl, setStreamUrl] = useState(tournament.streamUrl ?? "");
+  const [discordUrl, setDiscordUrl] = useState(tournament.discordUrl ?? "");
+  const [description, setDescription] = useState(tournament.description ?? "");
+  const [rules, setRules] = useState(tournament.rules ?? "");
+  const [clanEligible, setClanEligible] = useState(tournament.clanEligible);
+
+  useEffect(() => {
+    if (!open) return;
+    setName(tournament.name);
+    setGame(tournament.game);
+    setFormat(tournament.format);
+    setBestOf(String(tournament.bestOf));
+    setMaxTeams(String(tournament.maxTeams));
+    setStartsAt(toLocalInput(tournament.startsAt));
+    setRegistrationClosesAt(toLocalInput(tournament.registrationClosesAt));
+    setPrizePool((tournament.prizePoolCents / 100).toFixed(2));
+    setEntryFee((tournament.entryFeeCents / 100).toFixed(2));
+    setRegion(tournament.region ?? "");
+    setSponsorName(tournament.sponsorName ?? "");
+    setStreamUrl(tournament.streamUrl ?? "");
+    setDiscordUrl(tournament.discordUrl ?? "");
+    setDescription(tournament.description ?? "");
+    setRules(tournament.rules ?? "");
+    setClanEligible(tournament.clanEligible);
+  }, [open, tournament]);
+
+  const update = trpc.tournaments.update.useMutation({
+    onSuccess: () => { toast.success("Tournament updated"); onSaved(); },
+    onError: error => toast.error("Update failed", { description: error.message }),
+  });
+
+  const toCents = (value: string) => Math.max(0, Math.round((Number(value) || 0) * 100));
+
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto border-white/10 bg-[#101510] text-white sm:max-w-2xl">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl tracking-[-0.04em]">Edit tournament</DialogTitle>
+          <DialogDescription className="text-white/55">
+            {bracketLocked ? "Format and team capacity are locked because the bracket is published." : "Update schedule, rules, prize economics, or broadcast links."}
+          </DialogDescription>
+        </DialogHeader>
+        <form
+          className="space-y-4"
+          onSubmit={event => {
+            event.preventDefault();
+            const parsedStart = new Date(startsAt);
+            if (Number.isNaN(parsedStart.getTime())) { toast.error("Pick a valid start date."); return; }
+            const parsedClose = registrationClosesAt ? new Date(registrationClosesAt) : undefined;
+            if (parsedClose && Number.isNaN(parsedClose.getTime())) { toast.error("Pick a valid registration close date."); return; }
+            update.mutate({
+              tournamentId: tournament.id,
+              name: name.trim(),
+              game,
+              ...(bracketLocked ? {} : { format, maxTeams: Math.min(256, Math.max(2, Number(maxTeams) || 2)) }),
+              bestOf: Number(bestOf) as 1 | 3 | 5 | 7,
+              startsAt: parsedStart,
+              registrationClosesAt: parsedClose,
+              prizePoolCents: toCents(prizePool),
+              entryFeeCents: toCents(entryFee),
+              region: region.trim() || undefined,
+              sponsorName: sponsorName.trim() || undefined,
+              streamUrl: streamUrl.trim() || undefined,
+              discordUrl: discordUrl.trim() || undefined,
+              description: description.trim() || undefined,
+              rules: rules.trim() || undefined,
+              clanEligible,
+            });
+          }}
+        >
+          <div className="grid gap-4 sm:grid-cols-[1fr_200px]">
+            <div><Label htmlFor="edit-t-name" className="text-white/55">Tournament name</Label><Input id="edit-t-name" required minLength={3} maxLength={120} value={name} onChange={e => setName(e.target.value)} className={fieldClass} /></div>
+            <div><Label className="text-white/55">Game</Label><GameSelect required value={game} onChange={setGame} /></div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div>
+              <Label htmlFor="edit-t-format" className="text-white/55">Format</Label>
+              <select id="edit-t-format" disabled={bracketLocked} value={format} onChange={e => setFormat(e.target.value as TournamentFormat)} className={cn(selectClass, bracketLocked && "opacity-50")}>
+                {TOURNAMENT_FORMATS.map(item => <option key={item} value={item}>{FORMAT_LABELS[item]}</option>)}
+              </select>
+            </div>
+            <div>
+              <Label htmlFor="edit-t-bo" className="text-white/55">Best of</Label>
+              <select id="edit-t-bo" value={bestOf} onChange={e => setBestOf(e.target.value)} className={selectClass}>
+                <option value="1">Best of 1</option>
+                <option value="3">Best of 3</option>
+                <option value="5">Best of 5</option>
+                <option value="7">Best of 7</option>
+              </select>
+            </div>
+            <div><Label htmlFor="edit-t-max" className="text-white/55">Max teams</Label><Input id="edit-t-max" type="number" min={2} max={256} disabled={bracketLocked} value={maxTeams} onChange={e => setMaxTeams(e.target.value)} className={fieldClass} /></div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div><Label htmlFor="edit-t-start" className="text-white/55">Starts at</Label><Input id="edit-t-start" type="datetime-local" required value={startsAt} onChange={e => setStartsAt(e.target.value)} className={fieldClass} /></div>
+            <div><Label htmlFor="edit-t-close" className="text-white/55">Registration closes</Label><Input id="edit-t-close" type="datetime-local" value={registrationClosesAt} onChange={e => setRegistrationClosesAt(e.target.value)} className={fieldClass} /></div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div><Label htmlFor="edit-t-prize" className="text-white/55">Prize pool (USD)</Label><Input id="edit-t-prize" type="number" step="0.01" min={0} value={prizePool} onChange={e => setPrizePool(e.target.value)} className={fieldClass} /></div>
+            <div><Label htmlFor="edit-t-fee" className="text-white/55">Entry fee (USD)</Label><Input id="edit-t-fee" type="number" step="0.01" min={0} value={entryFee} onChange={e => setEntryFee(e.target.value)} className={fieldClass} /></div>
+            <div><Label htmlFor="edit-t-region" className="text-white/55">Region</Label><Input id="edit-t-region" maxLength={60} value={region} onChange={e => setRegion(e.target.value)} placeholder="e.g. SEA, Global" className={fieldClass} /></div>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div><Label htmlFor="edit-t-sponsor" className="text-white/55">Sponsor</Label><Input id="edit-t-sponsor" maxLength={120} value={sponsorName} onChange={e => setSponsorName(e.target.value)} className={fieldClass} /></div>
+            <div><Label htmlFor="edit-t-stream" className="text-white/55">Stream URL</Label><Input id="edit-t-stream" type="url" maxLength={500} value={streamUrl} onChange={e => setStreamUrl(e.target.value)} placeholder="https://twitch.tv/…" className={fieldClass} /></div>
+            <div><Label htmlFor="edit-t-discord" className="text-white/55">Discord URL</Label><Input id="edit-t-discord" type="url" maxLength={500} value={discordUrl} onChange={e => setDiscordUrl(e.target.value)} placeholder="https://discord.gg/…" className={fieldClass} /></div>
+          </div>
+          <div><Label htmlFor="edit-t-desc" className="text-white/55">Description</Label><Textarea id="edit-t-desc" maxLength={4000} value={description} onChange={e => setDescription(e.target.value)} className={cn(fieldClass, "min-h-20")} /></div>
+          <div><Label htmlFor="edit-t-rules" className="text-white/55">Rules</Label><Textarea id="edit-t-rules" maxLength={8000} value={rules} onChange={e => setRules(e.target.value)} className={cn(fieldClass, "min-h-24")} /></div>
+          <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.02] p-3 text-sm text-white/70">
+            <input type="checkbox" checked={clanEligible} onChange={e => setClanEligible(e.target.checked)} className="accent-lime-300" />
+            Allow verified clan organizations to register
+          </label>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button type="button" variant="outline" onClick={() => onOpenChange(false)} className="border-white/15 bg-white/[0.04] text-white hover:bg-white/[0.08]">Cancel</Button>
+            <Button type="submit" disabled={update.isPending} className="bg-lime-300 font-semibold text-black hover:bg-lime-200">{update.isPending ? "Saving…" : "Save changes"}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
