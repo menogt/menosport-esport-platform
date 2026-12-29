@@ -1,5 +1,5 @@
-import { useRef, useState, type ReactNode } from "react";
-import { Globe, ImagePlus, Lock, LockOpen, Trash2, Youtube } from "lucide-react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Globe, ImagePlus, Lock, LockOpen, Trash2, X, Youtube } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -120,12 +120,30 @@ export function AssetUploadField({ label, bucket, value, onChange, hint, aspect 
 
 /** Simple overlay modal matching the existing dashboard dialogs. */
 export function OverlayCard({ open, onClose, eyebrow, title, children, wide }: { open: boolean; onClose: () => void; eyebrow: string; title: ReactNode; children: ReactNode; wide?: boolean }) {
+  const titleId = useId();
+
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-5 backdrop-blur-sm" onClick={onClose}>
-      <div className={cn("my-6 w-full rounded-3xl border border-white/10 bg-[#101510] p-6 text-white shadow-2xl", wide ? "max-w-2xl" : "max-w-lg")} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true">
-        <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-300">{eyebrow}</p>
-        <h2 className="mt-2 font-display text-2xl font-semibold tracking-[-0.04em]">{title}</h2>
+      <div className={cn("my-6 w-full rounded-3xl border border-white/10 bg-[#101510] p-6 text-white shadow-2xl", wide ? "max-w-2xl" : "max-w-lg")} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-300">{eyebrow}</p>
+            <h2 id={titleId} className="mt-2 font-display text-2xl font-semibold tracking-[-0.04em]">{title}</h2>
+          </div>
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white">
+            <X className="h-4 w-4" />
+          </button>
+        </div>
         <div className="mt-5">{children}</div>
       </div>
     </div>
