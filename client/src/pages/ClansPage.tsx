@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { REGIONS, compactNumber, selectClass } from "@/components/orgs/OrgShared";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { DealGrid } from "@/fx/DealGrid";
 
 type ClanSort = "trophies" | "earnings" | "followers" | "region" | "newest";
 const SORTS: Array<{ value: ClanSort; label: string }> = [
@@ -98,9 +99,9 @@ export default function ClansPage() {
               action={isAuthenticated ? <Button asChild className="bg-brand-300 text-ink hover:bg-brand-200"><Link href="/dashboard/clan">Create a clan</Link></Button> : <Button asChild className="bg-brand-300 text-ink hover:bg-brand-200"><Link href="/login">Sign in to create a clan</Link></Button>}
             />
           ) : view === "directory" ? (
-            <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+            <DealGrid className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
               {(directoryQuery.data ?? []).map((clan, index) => <ClanCard key={clan.id} clan={clan} index={index} />)}
-            </div>
+            </DealGrid>
           ) : (
             <div className="overflow-x-auto rounded-3xl border border-white/10 bg-white/[0.03]">
               <table className="w-full min-w-[760px] text-left text-sm">

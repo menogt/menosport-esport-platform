@@ -15,6 +15,8 @@ import { MediaVideoCard } from "@/components/cards/MediaVideoCard";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { DealGrid } from "@/fx/DealGrid";
+import { SliceText } from "@/fx/SliceText";
 
 const TIER_TONE: Record<HeroStatCard["tier"], string> = {
   S: "border-brand-300/50 bg-brand-300/15 text-brand-200",
@@ -94,7 +96,7 @@ export default function GameHubPage() {
       <GameHeaderBanner game={game.slug} variant="hero">
         <div>
           <Link href="/games" className="text-sm text-white/80 hover:text-white">All games</Link>
-          <h1 className="mt-4 text-5xl font-extrabold leading-[0.9] text-white md:text-7xl">{game.name}</h1>
+          <h1 className="mt-4 text-5xl font-extrabold leading-[0.9] text-white md:text-7xl"><SliceText whenVisible>{game.name}</SliceText></h1>
           <p className="mt-3 max-w-xl text-sm leading-7 text-white/70 md:text-base">{game.tagline}</p>
           <div className="mt-5 flex flex-wrap gap-2 text-xs text-white/70">
             {[game.publisher, game.genre, game.platform, `${game.teamSize}v${game.teamSize}`].map(chip => <span key={chip} className="rounded-md bg-arena-panel px-3 py-1.5 text-sm text-white/80">{chip}</span>)}
@@ -123,7 +125,7 @@ export default function GameHubPage() {
           <SectionTitle title="Open tournaments" action={<Link href={`/tournaments?game=${game.slug}`} className="text-link inline-flex items-center gap-2 text-sm text-white/80">All {game.shortName} tournaments</Link>} />
           <div className="mt-6">
             {upcomingTournaments.length ? (
-              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{upcomingTournaments.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}</div>
+              <DealGrid className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{upcomingTournaments.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}</DealGrid>
             ) : (
               <EmptyState icon={Trophy} title="No open tournaments" description={`Nothing is taking registrations for ${game.shortName} right now.`} action={<Button asChild variant="outline" className="border-white/15 text-white hover:bg-white/10"><Link href="/tournaments">See every tournament</Link></Button>} />
             )}
@@ -172,7 +174,7 @@ export default function GameHubPage() {
           <SectionTitle title="Top teams" action={<Link href={`/teams?game=${game.slug}`} className="text-link inline-flex items-center gap-2 text-sm text-white/80">Team directory</Link>} />
           <div className="mt-6">
             {topTeams.length ? (
-              <div className="grid gap-4 md:grid-cols-2">{topTeams.map(team => <TeamCard key={team.id} team={team} href={`/teams/${team.id}`} />)}</div>
+              <DealGrid className="grid gap-4 md:grid-cols-2">{topTeams.map(team => <TeamCard key={team.id} team={team} href={`/teams/${team.id}`} />)}</DealGrid>
             ) : (
               <EmptyState icon={Users} title="No teams yet" description={`Be the first roster on ${game.shortName}.`} action={<Button asChild className="bg-brand-300 text-ink hover:bg-brand-200"><Link href="/dashboard/team">Create a team</Link></Button>} />
             )}
@@ -183,7 +185,7 @@ export default function GameHubPage() {
           <SectionTitle title="Top clans" action={<Link href={`/clans?game=${game.slug}`} className="text-link inline-flex items-center gap-2 text-sm text-white/80">Clan directory</Link>} />
           <div className="mt-6">
             {topClans.length ? (
-              <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{topClans.map((clan, index) => <ClanCard key={clan.id} clan={{ ...clan, games: [game.name] }} rank={index + 1} index={index} />)}</div>
+              <DealGrid className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">{topClans.map((clan, index) => <ClanCard key={clan.id} clan={{ ...clan, games: [game.name] }} rank={index + 1} index={index} />)}</DealGrid>
             ) : (
               <EmptyState icon={Shield} title="No organisations yet" description="Clans appear here once they field a roster on this title." action={<Link href="/clans" className="text-link text-sm text-white/80">Open the clan directory</Link>} />
             )}

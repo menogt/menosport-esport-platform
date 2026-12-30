@@ -20,6 +20,9 @@ import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
+import { celebrate } from "@/fx/moments";
+import { FX_COLORS } from "@/fx/motion";
+import { fx } from "@/fx/particles";
 
 /** Decorated invite rows spread a dynamic DB row, so the scalar columns are typed here. */
 type TeamInvite = inferRouterOutputs<AppRouter>["teams"]["invites"]["mine"][number] & { id: number; teamId: number; role: string; message: string | null; createdAt: Date | string };
@@ -45,7 +48,7 @@ export default function TeamDashboard() {
   const [createForm, setCreateForm] = useState(emptyCreate);
   const createTeam = trpc.teams.create.useMutation({
     onSuccess: async created => {
-      toast.success("Team created", { description: `${created.name} [${created.tag}] is live. Invite your players next.` });
+      celebrate({ tone: "join", title: created.name, detail: "Your team is ready. Invite your players next." });
       setCreateForm(emptyCreate);
       setShowCreate(false);
       await utils.teams.mine.invalidate();
@@ -56,7 +59,8 @@ export default function TeamDashboard() {
 
   const respondIncoming = trpc.teams.invites.respond.useMutation({
     onSuccess: async (result, variables) => {
-      toast.success(variables.accept ? `Joined ${result.team.name}` : "Invite declined");
+      if (variables.accept) celebrate({ tone: "join", title: `You joined ${result.team.name}`, detail: "The roster is on your dashboard." });
+      else toast.message("Invite declined");
       await Promise.all([utils.teams.invites.mine.invalidate(), utils.teams.mine.invalidate()]);
     },
     onError: describeError("Could not respond to invite"),
@@ -314,6 +318,7 @@ function InviteDialog({ teamId, open, onClose, canLead, onDone }: { teamId: numb
   const [message, setMessage] = useState("");
   const invite = trpc.teams.invite.useMutation({
     onSuccess: async result => {
+      fx.fromPress({ colors: [FX_COLORS.mint, FX_COLORS.text] });
       if (result.invitee.id) toast.success("Invite sent", { description: `${result.invitee.name ?? "The player"} has been notified on Meno Arena.` });
       else toast.success("Invite saved", { description: `${result.invitee.email} has no account yet, and we don't send emails. Tell them to sign up with that address and the invite will be waiting.`, duration: 12000 });
       setTarget(""); setMessage("");
@@ -417,7 +422,8 @@ function LinkClanDialog({ teamId, open, onClose, clans, onDone }: { teamId: numb
   const [resolving, setResolving] = useState(false);
   const link = trpc.teams.linkClan.useMutation({
     onSuccess: async result => {
-      toast.success(result.linked ? `Linked to ${result.clan.name}` : `Request sent to ${result.clan.name}`, { description: result.linked ? "The team now carries the clan tag." : "The clan's managers will approve or decline the request." });
+      if (result.linked) celebrate({ tone: "join", title: `Linked to ${result.clan.name}`, detail: "The team now carries the clan tag." });
+      else { fx.fromPress({ colors: [FX_COLORS.mint, FX_COLORS.text] }); toast.success(`Request sent to ${result.clan.name}`, { description: "The clan's managers will approve or decline the request." }); }
       await onDone();
       onClose();
     },

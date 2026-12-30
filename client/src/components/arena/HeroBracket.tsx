@@ -1,7 +1,10 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, type CSSProperties } from "react";
 import { Link } from "wouter";
 import { FORMAT_LABELS, type TournamentFormat } from "@shared/arena";
 import { Score } from "@/components/arena/Score";
+import { useIntroDone } from "@/fx/intro";
+import { FX_COLORS } from "@/fx/motion";
+import { fx } from "@/fx/particles";
 import { useRealtimeTables } from "@/hooks/useRealtimeTables";
 import { finalTree, shortTeamName, wonMatch, type TreeMatch, type TreeTeam } from "@/lib/bracketTree";
 import { trpc } from "@/lib/trpc";
@@ -34,6 +37,19 @@ export function HeroBracket() {
   const final = tree?.final;
   const live = final?.status === "live";
   const played = Boolean(final && final.status !== "upcoming");
+  const introDone = useIntroDone();
+  const play = settled && introDone;
+  const root = useRef<HTMLDivElement>(null);
+
+  // Sparks where the two sides of the final meet, timed to the close-left/close-right keyframes.
+  useEffect(() => {
+    if (!play || !final) return;
+    const timer = window.setTimeout(() => {
+      const box = root.current?.querySelector(".hb-final__sides")?.getBoundingClientRect();
+      if (box && box.top < window.innerHeight) fx.burst(box.left + box.width / 2, box.top + box.height / 2, { colors: [FX_COLORS.ice, FX_COLORS.coral, FX_COLORS.apricot], power: 0.8, branches: 8, shards: 22 });
+    }, 1380);
+    return () => window.clearTimeout(timer);
+  }, [play, final?.id]);
   const name = (team: TreeTeam | undefined) => (team ? shortTeamName(team.name, game) : null);
 
   const sides = [
@@ -60,7 +76,7 @@ export function HeroBracket() {
 
   return (
     <div>
-      <div className="hb" data-play={settled} data-live={live}>
+      <div ref={root} className="hb" data-play={play} data-live={live}>
         <Feeder match={tree?.home} game={game} settled={settled} />
         <Wires match={tree?.home} />
         {final ? (

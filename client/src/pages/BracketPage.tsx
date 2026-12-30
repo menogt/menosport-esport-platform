@@ -10,6 +10,7 @@ import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { useRealtimeTables } from "@/hooks/useRealtimeTables";
 import { trpc } from "@/lib/trpc";
+import { SliceText } from "@/fx/SliceText";
 
 /** Parses the tournament id from a `/brackets/:id` path. Exported for tests. */
 export function getTournamentIdFromPath(path: string) {
@@ -111,7 +112,7 @@ function Bracket({ tournamentId }: { tournamentId: number }) {
               <StatusPill status={tournament.status} />
               <span className="text-sm text-white/80">{game?.name ?? tournament.game}</span>
             </div>
-            <h1 className="mt-4 text-5xl font-extrabold leading-[0.92] md:text-6xl">{tournament.name}</h1>
+            <h1 className="mt-4 text-5xl font-extrabold leading-[0.92] md:text-6xl"><SliceText whenVisible>{tournament.name}</SliceText></h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-white/70">{FORMAT_LABELS[tournament.format]}, best of {tournament.bestOf}. The bracket updates as results are confirmed.</p>
           </div>
           <div className="flex flex-wrap gap-2">

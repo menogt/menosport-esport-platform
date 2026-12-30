@@ -34,7 +34,7 @@ export function ClanEmblem({ clan, size = "md", index = 0, className }: { clan: 
 
 export function ClanCard({ clan, rank, index = 0, className }: { clan: ClanCardView; rank?: number; index?: number; className?: string }) {
   return (
-    <Link href={`/clans/${clan.id}`} className={cn("group relative flex flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift", className)}>
+    <Link href={`/clans/${clan.id}`} data-tilt="" className={cn("group relative flex flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift", className)}>
       {clan.bannerUrl && <img src={clan.bannerUrl} alt="" className="h-24 w-full object-cover" loading="lazy" />}
       <div className="flex items-center gap-4 px-5 pt-5">
         <ClanEmblem clan={clan} size="lg" index={index} />

@@ -11,6 +11,7 @@ import { ArrowLeft, CalendarDays, Coins, Radio, ShieldCheck, Trophy } from "luci
 import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { toast } from "sonner";
+import { celebrate } from "@/fx/moments";
 
 const FORMATS = ["single_elimination", "double_elimination", "round_robin", "swiss"] as const;
 type FormatValue = (typeof FORMATS)[number];
@@ -26,7 +27,7 @@ export default function TournamentCreatePage() {
   const utils = trpc.useUtils();
   const createTournament = trpc.tournaments.create.useMutation({
     onSuccess: tournament => {
-      toast.success("Tournament created", { description: `${tournament.name} is ready for registration.` });
+      celebrate({ tone: "win", title: tournament.name, detail: "Your tournament is created and ready for registration." });
       void utils.tournaments.list.invalidate();
       void utils.tournaments.featured.invalidate();
       navigate(`/tournaments/${tournament.id}`);

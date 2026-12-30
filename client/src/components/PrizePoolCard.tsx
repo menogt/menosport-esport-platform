@@ -2,6 +2,8 @@ import { Trophy } from "lucide-react";
 import { formatCents, ordinal } from "@shared/arena";
 import { StatusPill } from "@/components/StatusPill";
 import { cn } from "@/lib/utils";
+import { CountUp } from "@/fx/CountUp";
+import { useFlap } from "@/fx/deal";
 
 export type PrizeBreakdownView = {
   totalCents: number;
@@ -20,13 +22,14 @@ export type PayoutView = {
 };
 
 export function PrizePoolCard({ prize, payouts = [], sponsorName, className }: { prize: PrizeBreakdownView; payouts?: PayoutView[]; sponsorName?: string | null; className?: string }) {
+  const list = useFlap<HTMLUListElement>([prize.placements.length]);
   const byPlacement = new Map(payouts.map(payout => [payout.placement, payout]));
   return (
     <section className={cn("rounded-3xl border border-white/10 bg-white/[0.03] p-6", className)}>
       <div className="flex items-start justify-between gap-4">
         <div>
           <p className="text-xs text-white/70">Prize pool</p>
-          <p className="mt-2 font-display text-4xl text-white">{formatCents(prize.totalCents)}</p>
+          <p className="mt-2 font-display text-4xl text-white"><CountUp value={formatCents(prize.totalCents)} /></p>
         </div>
         <span className="grid h-11 w-11 place-items-center rounded-2xl bg-brand-300 text-ink"><Trophy className="h-5 w-5" /></span>
       </div>
@@ -35,7 +38,7 @@ export function PrizePoolCard({ prize, payouts = [], sponsorName, className }: {
         <div><dt className="text-white/70">Entry fees</dt><dd className="mt-1 text-white">{formatCents(prize.entryFeeContributionCents)}</dd></div>
         <div><dt className="text-white/70">{sponsorName ? `Sponsor, ${sponsorName}` : "Sponsor"}</dt><dd className="mt-1 text-white">{formatCents(prize.sponsorContributionCents)}</dd></div>
       </dl>
-      <ul className="mt-4 space-y-2">
+      <ul ref={list} className="mt-4 space-y-2">
         {prize.placements.map(row => {
           const payout = byPlacement.get(row.placement);
           return (

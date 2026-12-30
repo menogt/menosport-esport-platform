@@ -1,25 +1,36 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Check } from "lucide-react";
 import { FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, formatCents, ordinal, type TournamentStatus } from "@shared/arena";
-import { GAMES, findGame } from "@shared/games";
+import { findGame } from "@shared/games";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { SiteFooter, SiteHeader } from "@/components/site/PublicLayout";
 import { ErrorNotice, SkeletonBlock } from "@/components/site/Primitives";
+import { Clip } from "@/components/arena/Clip";
 import { GameField } from "@/components/arena/GameField";
+import { GameWorlds } from "@/components/arena/GameWorlds";
 import { HeroBracket } from "@/components/arena/HeroBracket";
 import { SlotMeter } from "@/components/arena/SlotMeter";
 import { TournamentPath, type PathStep } from "@/components/arena/TournamentPath";
+import { CountUp } from "@/fx/CountUp";
+import { useFlap } from "@/fx/deal";
+import { reducedMotion, whenSeen } from "@/fx/motion";
+import { SliceText } from "@/fx/SliceText";
+import { useHeroParallax } from "@/fx/useHeroParallax";
 import { gameStyle } from "@/lib/gameTheme";
 import { trpc } from "@/lib/trpc";
 
 const count = (value: number, one: string, many = `${one}s`) => `${value} ${value === 1 ? one : many}`;
 
 function Hero() {
+  const ref = useRef<HTMLElement>(null);
+  useHeroParallax(ref);
   return (
-    <section className="hero">
+    <section className="hero" ref={ref}>
+      <div className="hero__scene" aria-hidden="true"><Clip name="zone" small={window.innerWidth < 700} /></div>
       <div className="page-shell">
         <div className="hero__intro">
-          <h1>Win your half.<br />Take the bracket.</h1>
+          <h1><span className="hero__line hero__line--home"><SliceText whenVisible>Win your half.</SliceText></span><span className="hero__line hero__line--away"><SliceText whenVisible delay={140}>Take the bracket.</SliceText></span></h1>
           <div className="hero__side">
             <p>Meno Arena runs esports tournaments from the first sign-up to the final payout. Enter with your team, play your matches, and watch the bracket move.</p>
             <div className="hero__actions">
@@ -39,11 +50,12 @@ const FIXTURE_ACTION: Partial<Record<TournamentStatus, string>> = { registration
 function Fixtures() {
   const featured = trpc.tournaments.featured.useQuery();
   const rows = (featured.data ?? []).slice(0, 5);
+  const list = useFlap<HTMLUListElement>([rows.length]);
   return (
     <section className="band" id="tournaments">
       <div className="page-shell">
         <div className="band__head">
-          <h2>On the schedule</h2>
+          <h2><SliceText whenVisible>On the schedule</SliceText></h2>
           <div className="flex flex-wrap gap-6">
             <Link className="text-link" href="/tournaments/live">Live now</Link>
             <Link className="text-link" href="/tournaments">All tournaments</Link>
@@ -53,13 +65,13 @@ function Fixtures() {
         {featured.isLoading && <div className="grid gap-3">{Array.from({ length: 4 }, (_, index) => <SkeletonBlock key={index} className="h-[104px]" />)}</div>}
         {featured.isSuccess && rows.length === 0 && <p className="text-white/70">Nothing is open right now. <Link href="/tournaments/new" className="text-link">Start a tournament</Link></p>}
         {rows.length > 0 && (
-          <ul className="fixtures">
+          <ul className="fixtures" ref={list}>
             {rows.map(row => {
               const starts = new Date(row.startsAt);
               return (
-                <li className="fixture field-host" key={row.id}>
+                <li className="fixture field-host" key={row.id} style={gameStyle(row.game)}>
                   <time className="fixture__date" dateTime={starts.toISOString()}><b>{starts.getDate()}</b><span>{starts.toLocaleDateString([], { month: "long" })}</span></time>
-                  <span className="fixture__art" style={{ ...gameStyle(row.game), background: "var(--game-field)" }}><GameField game={row.game} /></span>
+                  <span className="fixture__art" style={{ background: "var(--game-field)" }}><GameField game={row.game} /></span>
                   <div className="min-w-0">
                     <h3><Link href={`/tournaments/${row.id}`}>{row.name}</Link></h3>
                     <p>{row.status === "live" ? <span className="live-tag mr-2">Live</span> : `${TOURNAMENT_STATUS_LABELS[row.status]}. `}{findGame(row.game)?.name ?? row.game}, {FORMAT_LABELS[row.format].toLowerCase()}</p>
@@ -113,7 +125,7 @@ function HowItRuns() {
   return (
     <section className="band band--deep" id="how-it-works">
       <div className="page-shell">
-        <div className="band__head"><h2>How a tournament runs</h2></div>
+        <div className="band__head"><h2><SliceText whenVisible>How a tournament runs</SliceText></h2></div>
         <TournamentPath steps={steps} />
       </div>
     </section>
@@ -122,26 +134,7 @@ function HowItRuns() {
 
 function Games() {
   const games = trpc.games.list.useQuery();
-  const counts = new Map((games.data ?? []).map(game => [game.slug as string, game]));
-  return (
-    <section className="band" id="games">
-      <div className="page-shell">
-        <div className="band__head"><h2>Pick your game</h2><Link className="text-link" href="/games">All game hubs</Link></div>
-        <div className="posters">
-          {GAMES.map(game => {
-            const live = counts.get(game.slug);
-            return (
-              <Link key={game.slug} href={`/games/${game.slug}`} className="poster field-host" style={gameStyle(game.slug)}>
-                <GameField game={game.slug} />
-                <h3>{game.name}</h3>
-                <p>{live ? `${count(live.tournamentCount, "tournament")}, ${count(live.teamCount, "team")}` : game.tagline}</p>
-              </Link>
-            );
-          })}
-        </div>
-      </div>
-    </section>
-  );
+  return <GameWorlds games={new Map((games.data ?? []).map(game => [game.slug as string, game]))} />;
 }
 
 function ClanStandings() {
@@ -149,27 +142,28 @@ function ClanStandings() {
   const platform = trpc.analytics.platform.useQuery();
   const rows = leaderboard.data ?? [];
   const totals = platform.data;
+  const list = useFlap<HTMLOListElement>([rows.length]);
   return (
     <section className="band band--deep" id="clans">
       <div className="page-shell">
         <div className="band__head">
           <div>
-            <h2>Clan standings</h2>
+            <h2><SliceText whenVisible>Clan standings</SliceText></h2>
             {totals && <p>{count(totals.players, "player")}, {count(totals.teams, "team")} and {count(totals.clans, "clan")} are on the platform today.</p>}
           </div>
           <Link className="text-link" href="/clans">Full standings</Link>
         </div>
         {leaderboard.isError && <ErrorNotice message="The standings could not be loaded. Refresh the page to try again." />}
         {leaderboard.isLoading && <div className="grid gap-3">{Array.from({ length: 4 }, (_, index) => <SkeletonBlock key={index} className="h-[84px]" />)}</div>}
-        <ol className="ranks">
+        <ol className="ranks" ref={list}>
           {rows.map(clan => (
             <li key={clan.id}>
               <Link href={`/clans/${clan.id}`} className="rank">
                 <span className="rank__no">{clan.rank}</span>
                 <span className="rank__name">{clan.name}<small>{clan.tag}, {clan.region ?? "Global"}</small></span>
                 <span className="rank__form"><div aria-hidden="true"><i style={{ width: `${clan.stats.winRate}%` }} /></div>{clan.stats.wins} won, {clan.stats.losses} lost</span>
-                <span className="rank__num">{clan.trophies}<small>{clan.trophies === 1 ? "trophy" : "trophies"}</small></span>
-                <span className="rank__num rank__num--earned">{formatCents(clan.prizeEarningsCents)}<small>earned</small></span>
+                <span className="rank__num"><CountUp value={clan.trophies} /><small>{clan.trophies === 1 ? "trophy" : "trophies"}</small></span>
+                <span className="rank__num rank__num--earned"><CountUp value={formatCents(clan.prizeEarningsCents)} /><small>earned</small></span>
               </Link>
             </li>
           ))}
@@ -192,11 +186,14 @@ function Partner() {
 
 function LastSlot() {
   const { isAuthenticated } = useAuth();
+  const ref = useRef<HTMLElement>(null);
+  const [locked, setLocked] = useState(reducedMotion);
+  useEffect(() => (locked || !ref.current ? undefined : whenSeen(ref.current, () => setLocked(true), "0px 0px -40% 0px")), [locked]);
   return (
-    <section className="last-slot">
+    <section className="last-slot" ref={ref} data-locked={locked}>
       <div className="page-shell last-slot__inner">
         <h2>There is still a slot with your name on it.</h2>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 50H50V50H100M8 5V95" /></svg>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 5V95M8 50H100" /></svg>
         <div className="last-slot__slot">
           <p>{isAuthenticated ? "Finish your player card so captains can find you and invite you." : "Create a player card, join a team or start one, and enter your first bracket."}</p>
           {isAuthenticated ? <Link href="/profile" className="btn btn--ink">Open your profile</Link> : <Link href="/register" className="btn btn--ink">Create an account</Link>}

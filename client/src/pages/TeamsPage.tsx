@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { REGIONS, selectClass } from "@/components/orgs/OrgShared";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { DealGrid } from "@/fx/DealGrid";
 
 export default function TeamsPage() {
   const { isAuthenticated, loading } = useAuth();
@@ -63,9 +64,9 @@ export default function TeamsPage() {
           ) : teamsQuery.isLoading ? (
             <div className="grid gap-3 md:grid-cols-2">{Array.from({ length: 6 }).map((_, index) => <SkeletonBlock key={index} className="h-24" />)}</div>
           ) : teams.length ? (
-            <div className="grid gap-3 md:grid-cols-2">
+            <DealGrid className="grid gap-3 md:grid-cols-2">
               {teams.map(team => <TeamCard key={team.id} team={team} href={`/teams/${team.id}`} />)}
-            </div>
+            </DealGrid>
           ) : (
             <EmptyState
               icon={Users}

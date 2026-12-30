@@ -43,7 +43,7 @@ export function MediaVideoCard({ media, onOpen, onLike, className }: { media: Me
     } catch { /* user cancelled */ }
   };
   return (
-    <article className={cn("field-host group flex cursor-pointer flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift", className)} onClick={() => onOpen?.(media)}>
+    <article data-tilt="" className={cn("field-host group flex cursor-pointer flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift", className)} onClick={() => onOpen?.(media)}>
       <div className="relative aspect-[4/5] overflow-hidden">
       {media.thumbnailUrl ? (
         <img src={media.thumbnailUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />

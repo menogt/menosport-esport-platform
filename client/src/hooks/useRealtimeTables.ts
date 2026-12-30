@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import type { RealtimeChannel } from "@supabase/supabase-js";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseConfigured } from "@/lib/supabase";
 
 export type RealtimeTableSubscription = {
   /** Table in the `public` schema, e.g. "matches". */
@@ -22,7 +22,7 @@ export function useRealtimeTables(subscriptions: RealtimeTableSubscription[], on
   const key = JSON.stringify(subscriptions);
 
   useEffect(() => {
-    if (!enabled || !subscriptions.length) return;
+    if (!enabled || !subscriptions.length || !supabaseConfigured) return;
     let channel: RealtimeChannel | null = null;
     try {
       if (!supabase || typeof supabase.channel !== "function") return;

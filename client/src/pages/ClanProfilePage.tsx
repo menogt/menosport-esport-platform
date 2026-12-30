@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { LineupLockBadge, PersonAvatar, RoleBadge, SocialLinksRow, compactNumber, formatDate, parseClanSlug } from "@/components/orgs/OrgShared";
 import { trpc } from "@/lib/trpc";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { FX_COLORS } from "@/fx/motion";
+import { fx } from "@/fx/particles";
 
 type Achievement = { id: number; title: string; placement: number | null; prizeCents: number; achievedAt: Date | string | null; tournamentId: number | null };
 type Sponsor = { id: number; name: string; mark?: string | null; logoUrl?: string | null; websiteUrl?: string | null; tier?: string | null };
@@ -23,7 +25,7 @@ export default function ClanProfilePage() {
   const clanQuery = trpc.clans.byId.useQuery(lookup ?? { tag: "-" }, { enabled: Boolean(lookup), retry: false });
 
   const refresh = () => Promise.all([utils.clans.byId.invalidate(), utils.clans.directory.invalidate(), utils.clans.leaderboard.invalidate()]);
-  const follow = trpc.clans.follow.useMutation({ onSuccess: async () => { toast.success("Following clan"); await refresh(); }, onError: error => toast.error("Could not follow", { description: error.message }) });
+  const follow = trpc.clans.follow.useMutation({ onSuccess: async () => { fx.fromPress({ colors: [FX_COLORS.apricot, FX_COLORS.text, FX_COLORS.mint] }); toast.success("Following clan"); await refresh(); }, onError: error => toast.error("Could not follow", { description: error.message }) });
   const unfollow = trpc.clans.unfollow.useMutation({ onSuccess: async () => { toast.message("Unfollowed clan"); await refresh(); }, onError: error => toast.error("Could not unfollow", { description: error.message }) });
 
   if (!lookup || (clanQuery.error && clanQuery.error.data?.code === "NOT_FOUND")) {

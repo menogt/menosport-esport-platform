@@ -17,6 +17,9 @@ import { AssetUploadField, LineupLockBadge, OverlayCard, PersonAvatar, REGIONS, 
 import { useAuth } from "@/_core/hooks/useAuth";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { celebrate } from "@/fx/moments";
+import { FX_COLORS } from "@/fx/motion";
+import { fx } from "@/fx/particles";
 
 const initialForm = { name: "", tag: "", region: "SEA", bio: "", foundedYear: String(new Date().getFullYear()), socials: "" };
 const emptySocials: Required<SocialMap> = { twitter: "", instagram: "", youtube: "", tiktok: "", discord: "" };
@@ -40,7 +43,7 @@ export default function ClanDashboard() {
   const [form, setForm] = useState(initialForm);
   const createClan = trpc.clans.create.useMutation({
     onSuccess: async created => {
-      toast.success("Clan created", { description: "Your organisation is ready for teams and staff." });
+      celebrate({ tone: "join", title: created.name, detail: "Your clan is ready for teams and staff." });
       setForm(initialForm);
       setShowCreate(false);
       await utils.clans.mine.invalidate();
@@ -51,7 +54,8 @@ export default function ClanDashboard() {
 
   const respondIncoming = trpc.clans.invites.respond.useMutation({
     onSuccess: async (result, variables) => {
-      toast.success(variables.accept ? `${result.team ? result.team.name : "You"} joined ${result.clan.name}` : "Invite declined");
+      if (variables.accept) celebrate({ tone: "join", title: result.clan.name, detail: `${result.team ? result.team.name : "You"} joined the clan.` });
+      else toast.message("Invite declined");
       await Promise.all([utils.clans.invites.mine.invalidate(), utils.clans.mine.invalidate(), utils.teams.mine.invalidate(), utils.clans.dashboard.invalidate()]);
     },
     onError: describeError("Could not respond to invite"),
@@ -156,7 +160,7 @@ function ClanWorkspace({ clanId }: { clanId: number }) {
 
   const revokeInvite = trpc.clans.invites.revoke.useMutation({ onSuccess: async () => { toast.message("Invite revoked"); await refreshInvites(); }, onError: describeError("Could not revoke invite") });
   const respondRequest = trpc.clans.invites.respond.useMutation({
-    onSuccess: async (result, variables) => { toast.success(variables.accept ? `${result.team?.name ?? "Team"} joined the clan` : "Request declined"); await Promise.all([refreshInvites(), refresh()]); },
+    onSuccess: async (result, variables) => { if (variables.accept) celebrate({ tone: "join", title: result.team?.name ?? "New team", detail: "Joined the clan." }); else toast.message("Request declined"); await Promise.all([refreshInvites(), refresh()]); },
     onError: describeError("Could not respond to request"),
   });
   const setRole = trpc.clans.members.setRole.useMutation({ onSuccess: async () => { toast.success("Role updated"); await refresh(); }, onError: describeError("Role change failed") });
@@ -345,7 +349,7 @@ function ClanInviteDialog({ clanId, open, onClose, linkedTeamIds, myTeams, onDon
   const [role, setRole] = useState<ClanRole>("member");
   const [message, setMessage] = useState("");
   const invite = trpc.clans.invite.useMutation({
-    onSuccess: async () => { toast.success("Invite sent"); setTeamChoice(""); setTeamIdInput(""); setStaffTarget(""); setMessage(""); await onDone(); onClose(); },
+    onSuccess: async () => { fx.fromPress({ colors: [FX_COLORS.mint, FX_COLORS.text] }); toast.success("Invite sent"); setTeamChoice(""); setTeamIdInput(""); setStaffTarget(""); setMessage(""); await onDone(); onClose(); },
     onError: describeError("Invite failed"),
   });
   const availableTeams = myTeams.filter(team => !team.hasClan && !linkedTeamIds.includes(team.id));

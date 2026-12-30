@@ -17,6 +17,10 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { useUpload } from "@/hooks/useUpload";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { DealGrid } from "@/fx/DealGrid";
+import { celebrate } from "@/fx/moments";
+import { FX_COLORS } from "@/fx/motion";
+import { fx } from "@/fx/particles";
 
 type Sort = "latest" | "views" | "likes";
 
@@ -52,6 +56,7 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
   useEffect(() => { setVideoFailed(false); }, [media?.id]);
   const toggleLike = trpc.media.toggleLike.useMutation({
     onSuccess: (result, variables) => {
+      if (result.liked) fx.fromPress({ colors: [FX_COLORS.coral, FX_COLORS.text, FX_COLORS.apricot] });
       utils.media.byId.setData({ mediaId: variables.mediaId }, current => (current ? { ...current, liked: result.liked, likes: result.likes } : current));
       void utils.media.list.invalidate();
       void utils.games.hub.invalidate();
@@ -124,7 +129,7 @@ function UploadPanel() {
   const clans = trpc.clans.mine.useQuery();
   const create = trpc.media.create.useMutation({
     onSuccess: () => {
-      toast.success("Clip published.");
+      celebrate({ tone: "win", title: "Clip published", detail: "It is in the media library now." });
       void utils.media.list.invalidate();
       void utils.media.mine.invalidate();
       void utils.analytics.platform.invalidate();
@@ -292,9 +297,9 @@ export default function MediaPage() {
           ) : !items.length ? (
             <EmptyState icon={Clapperboard} title="No clips match these filters" description="Try another kind, game, or tag — or be the first to post one." action={<Button type="button" variant="outline" onClick={() => { setKind(""); setGame(""); setTag(""); }} className="border-white/15 text-white hover:bg-white/10">Reset filters</Button>} />
           ) : (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+            <DealGrid className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
               {items.map(item => <MediaVideoCard key={item.id} media={item} onOpen={() => setActiveMedia(item)} onLike={() => (isAuthenticated ? setActiveMedia(item) : navigate("/login"))} />)}
-            </div>
+            </DealGrid>
           )}
         </div>
 

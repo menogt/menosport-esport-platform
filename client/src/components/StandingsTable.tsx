@@ -1,5 +1,6 @@
 import { ClanTagBadge } from "@/components/ClanTagBadge";
 import { cn } from "@/lib/utils";
+import { useFlap } from "@/fx/deal";
 
 export type StandingRowView = {
   teamId: number;
@@ -15,6 +16,7 @@ export type StandingRowView = {
 };
 
 export function StandingsTable({ rows, showBuchholz = false, className, highlightTeamId }: { rows: StandingRowView[]; showBuchholz?: boolean; className?: string; highlightTeamId?: number | null }) {
+  const body = useFlap<HTMLTableSectionElement>([rows.length]);
   if (!rows.length) return <p className="rounded-2xl border border-dashed border-white/10 p-8 text-center text-sm text-white/70">Standings appear once the first results are confirmed.</p>;
   return (
     <div className={cn("overflow-x-auto rounded-2xl border border-white/10", className)}>
@@ -32,7 +34,7 @@ export function StandingsTable({ rows, showBuchholz = false, className, highligh
             <th className="px-4 py-3 text-right">Pts</th>
           </tr>
         </thead>
-        <tbody>
+        <tbody ref={body}>
           {rows.map((row, index) => (
             <tr key={row.teamId} className={cn("border-t border-white/[0.06]", highlightTeamId === row.teamId && "bg-brand-300/[0.06]", index < 2 && "text-white", index >= 2 && "text-white/75")}>
               <td className="px-4 py-3 text-xs text-white/70">{String(index + 1).padStart(2, "0")}</td>

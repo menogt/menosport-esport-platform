@@ -29,7 +29,7 @@ export function TournamentCard({ tournament, className }: { tournament: Tourname
   const starts = new Date(tournament.startsAt);
   const prize = tournament.prizeBreakdown?.totalCents ?? tournament.prizePoolCents;
   return (
-    <Link href={`/tournaments/${tournament.id}`} className={cn("field-host group flex flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift", className)}>
+    <Link href={`/tournaments/${tournament.id}`} data-tilt="" className={cn("field-host group flex flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift", className)}>
       <GameHeaderBanner game={tournament.game} imageUrl={tournament.bannerUrl} variant="card" className="aspect-[5/2]" />
       <div className="flex flex-1 flex-col p-5">
         <div className="flex items-center justify-between gap-3"><p className="truncate text-sm text-white/70">{findGame(tournament.game)?.name ?? tournament.game}</p><StatusPill status={tournament.status} /></div>

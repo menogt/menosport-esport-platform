@@ -32,7 +32,7 @@ export function TeamCard({ team, className, href }: { team: TeamCardView; classN
   const losses = team.losses ?? 0;
   const winRate = wins + losses ? Math.round((wins / (wins + losses)) * 100) : 0;
   return (
-    <Link href={href ?? `/teams/${team.id}`} className={cn("group flex items-center gap-4 rounded-3xl bg-arena-panel p-4 transition-colors hover:bg-arena-lift", className)}>
+    <Link href={href ?? `/teams/${team.id}`} data-tilt="" className={cn("group flex items-center gap-4 rounded-3xl bg-arena-panel p-4 transition-colors hover:bg-arena-lift", className)}>
       <TeamAvatar team={team} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">

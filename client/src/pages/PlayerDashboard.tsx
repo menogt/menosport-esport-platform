@@ -14,6 +14,7 @@ import { TeamCard } from "@/components/cards/TeamCard";
 import { EmptyState, ErrorNotice, PageHeading, Panel, SkeletonBlock, Stat } from "@/components/site/Primitives";
 import { Button } from "@/components/ui/button";
 import { trpc } from "@/lib/trpc";
+import { celebrate } from "@/fx/moments";
 
 // ---------------------------------------------------------------------------
 // Shapes returned by dashboard.player() when a database is configured. The
@@ -89,15 +90,15 @@ export default function PlayerDashboard() {
   };
 
   const checkIn = trpc.tournaments.checkIn.useMutation({
-    onSuccess: () => { toast.success("Checked in"); void utils.dashboard.player.invalidate(); void utils.tournaments.invalidate(); },
+    onSuccess: () => { celebrate({ tone: "lock", title: "Locked in", detail: "You are checked in. Your slot in the bracket is secured." }); void utils.dashboard.player.invalidate(); void utils.tournaments.invalidate(); },
     onError: error => toast.error("Check-in failed", { description: error.message }),
   });
   const respondTeam = trpc.teams.invites.respond.useMutation({
-    onSuccess: (_result, variables) => { toast.success(variables.accept ? "You joined the team" : "Invite declined"); refreshAll(); void utils.teams.invalidate(); },
+    onSuccess: (_result, variables) => { if (variables.accept) celebrate({ tone: "join", title: "You joined the team", detail: "The roster is on your dashboard." }); else toast.message("Invite declined"); refreshAll(); void utils.teams.invalidate(); },
     onError: error => toast.error("Could not respond to invite", { description: error.message }),
   });
   const respondClan = trpc.clans.invites.respond.useMutation({
-    onSuccess: (_result, variables) => { toast.success(variables.accept ? "Clan invite accepted" : "Invite declined"); refreshAll(); void utils.clans.invalidate(); },
+    onSuccess: (_result, variables) => { if (variables.accept) celebrate({ tone: "join", title: "Welcome to the clan", detail: "You can see it on your dashboard." }); else toast.message("Invite declined"); refreshAll(); void utils.clans.invalidate(); },
     onError: error => toast.error("Could not respond to invite", { description: error.message }),
   });
   const markRead = trpc.notifications.markRead.useMutation({ onSuccess: refreshAll, onError: error => toast.error("Could not update notifications", { description: error.message }) });

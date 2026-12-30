@@ -22,6 +22,9 @@ import { useUpload } from "@/hooks/useUpload";
 import { streamEmbedUrl } from "@/lib/streamEmbed";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { ClashStage } from "@/components/arena/ClashStage";
+import { celebrate } from "@/fx/moments";
+import { fx } from "@/fx/particles";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type MatchDetail = Outputs["matches"]["byId"];
@@ -76,6 +79,21 @@ function MatchRoom({ matchId }: { matchId: number }) {
     refresh,
   );
 
+  // Both captains see the outcome the moment it is final, whoever confirmed it.
+  const data = query.data;
+  const lastStatus = useRef(data?.status);
+  useEffect(() => {
+    if (!data) return;
+    const justFinished = lastStatus.current !== undefined && lastStatus.current !== "completed" && data.status === "completed";
+    lastStatus.current = data.status;
+    const mine = data.viewer?.myTeamId;
+    if (!justFinished || mine == null || data.winnerTeamId == null) return;
+    const [us, them] = mine === data.homeTeam?.id ? [data.homeScore, data.awayScore] : [data.awayScore, data.homeScore];
+    const opponent = (mine === data.homeTeam?.id ? data.awayTeam : data.homeTeam)?.name ?? "your opponent";
+    if (data.winnerTeamId === mine) celebrate({ tone: "win", title: "Victory", detail: `${us} to ${them} against ${opponent}. You move up the bracket.` });
+    else celebrate({ tone: "loss", title: "Defeat", detail: `${us} to ${them} against ${opponent}.` });
+  }, [data]);
+
   if (query.isLoading) {
     return (
       <PublicLayout>
@@ -107,6 +125,7 @@ function MatchRoom({ matchId }: { matchId: number }) {
   const game = findGame(match.tournament.game);
   const teamName = (teamId: number | null) => (teamId === match.homeTeam?.id ? match.homeTeam?.name : teamId === match.awayTeam?.id ? match.awayTeam?.name : null) ?? (teamId ? `Team ${teamId}` : "TBD");
   const streamUrl = match.streamUrl ?? match.tournament.streamUrl;
+  const played = match.status !== "upcoming";
   const canDispute = Boolean(viewer && (viewer.myTeamId !== null || viewer.canManage)) && match.status !== "completed" && match.status !== "disputed";
   const openDisputes = match.disputes.filter(dispute => dispute.status !== "resolved");
 
@@ -134,14 +153,13 @@ function MatchRoom({ matchId }: { matchId: number }) {
           </div>
         </header>
 
-        {/* Scoreboard */}
-        <section className={cn("rounded-3xl border p-6 sm:p-10", match.status === "live" ? "border-live/60 bg-arena-panel" : match.status === "disputed" ? "border-red-400/30 bg-red-400/[0.04]" : "border-transparent bg-arena-panel")}>
-          <div className="grid items-center gap-6 sm:grid-cols-[1fr_auto_1fr]">
+        <section className={cn("overflow-hidden rounded-3xl bg-arena-panel", match.status === "disputed" && "outline-2 outline-red-300")}>
+          <ClashStage home={match.homeTeam} away={match.awayTeam} homeScore={match.homeScore} awayScore={match.awayScore} winnerTeamId={match.status === "completed" ? match.winnerTeamId : null} played={played} live={match.status === "live"} center={played ? null : "vs"} className="rounded-none" />
+          <div className="grid items-center gap-5 p-5 sm:grid-cols-[1fr_auto_1fr] sm:px-7">
             <TeamScore team={match.homeTeam} winner={match.winnerTeamId !== null && match.winnerTeamId === match.homeTeam?.id} mine={viewer?.myTeamId != null && viewer.myTeamId === match.homeTeam?.id} />
-            <div className="text-center">
-              <p className={cn("inline-flex items-center gap-2 text-xs font-bold", match.status === "live" ? "text-live" : "text-white/70")}>{match.status === "live" && <Radio className="h-3 w-3 animate-pulse" />}{MATCH_STATUS_LABELS[match.status]}</p>
-              <p className="mt-2 font-display text-7xl font-extrabold leading-none text-white">{match.homeTeam && match.awayTeam && match.status !== "upcoming" ? `${match.homeScore} – ${match.awayScore}` : "vs"}</p>
-              <p className="mt-2 inline-flex items-center gap-1.5 text-xs text-white/70"><CalendarClock className="h-3.5 w-3.5" /> {fmt(match.scheduledAt)}</p>
+            <div className="order-first text-center sm:order-none">
+              <p className={cn("text-sm font-semibold", match.status === "live" ? "live-tag" : "text-white")}>{MATCH_STATUS_LABELS[match.status]}</p>
+              <p className="mt-1 flex items-center justify-center gap-1.5 text-sm text-white/70"><CalendarClock className="h-3.5 w-3.5" /> {fmt(match.scheduledAt)}</p>
             </div>
             <TeamScore team={match.awayTeam} winner={match.winnerTeamId !== null && match.winnerTeamId === match.awayTeam?.id} mine={viewer?.myTeamId != null && viewer.myTeamId === match.awayTeam?.id} align="right" />
           </div>
@@ -184,7 +202,7 @@ function MatchRoom({ matchId }: { matchId: number }) {
 function TeamScore({ team, winner, mine, align = "left" }: { team: MatchDetail["homeTeam"]; winner: boolean; mine: boolean; align?: "left" | "right" }) {
   return (
     <div className={cn("flex min-w-0 items-center gap-4", align === "right" && "sm:flex-row-reverse sm:text-right")}>
-      <TeamAvatar team={team ?? { name: "TBD", tag: "?" }} size="lg" className={cn(winner && "border-brand-300/60 bg-brand-300 text-ink")} />
+      <TeamAvatar team={team ?? { name: "TBD", tag: "?" }} size="md" className={cn(winner && "border-brand-300/60 bg-brand-300 text-ink")} />
       <div className="min-w-0">
         <div className={cn("flex flex-wrap items-center gap-x-2 gap-y-1", align === "right" && "sm:flex-row-reverse")}>
           {team ? <Link href={`/teams/${team.id}`} className="font-display text-2xl font-bold leading-tight text-white hover:text-brand-300">{team.name}</Link> : <span className="font-display text-xl text-white/65">TBD</span>}
@@ -204,7 +222,7 @@ function ResultPanel({ match, signedIn, authLoading, onChanged, onDispute }: { m
   const upload = useUpload("match-proof");
 
   const report = trpc.matches.report.useMutation({
-    onSuccess: () => { toast.success("Result submitted", { description: "The opponent can now confirm the series." }); setForm({ scoreFor: "", scoreAgainst: "", notes: "" }); setScreenshotUrl(null); onChanged(); },
+    onSuccess: () => { fx.fromPress(); toast.success("Result submitted", { description: "The opponent can now confirm the series." }); setForm({ scoreFor: "", scoreAgainst: "", notes: "" }); setScreenshotUrl(null); onChanged(); },
     onError: error => toast.error("Report failed", { description: error.message }),
   });
   const confirm = trpc.matches.confirm.useMutation({
@@ -398,7 +416,7 @@ function ManagerPanel({ match, onChanged }: { match: MatchDetail; onChanged: () 
   useEffect(() => { setScheduledAt(toLocalInput(match.scheduledAt)); setStreamUrl(match.streamUrl ?? ""); }, [match.scheduledAt, match.streamUrl]);
 
   const setLive = trpc.matches.setLive.useMutation({
-    onSuccess: () => { toast.success("Match is live"); onChanged(); },
+    onSuccess: () => { celebrate({ tone: "live", title: "Match is live", detail: `${match.homeTeam?.name ?? "Home"} against ${match.awayTeam?.name ?? "away"}.` }); onChanged(); },
     onError: error => toast.error("Could not start match", { description: error.message }),
   });
   const schedule = trpc.matches.schedule.useMutation({

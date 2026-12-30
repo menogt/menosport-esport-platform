@@ -5,6 +5,7 @@ import { PageHeading } from "@/components/site/Primitives";
 import { GameField } from "@/components/arena/GameField";
 import { gameStyle } from "@/lib/gameTheme";
 import { trpc } from "@/lib/trpc";
+import { DealGrid } from "@/fx/DealGrid";
 
 const count = (value: number, noun: string) => `${value} ${noun}${value === 1 ? "" : "s"}`;
 
@@ -21,11 +22,11 @@ export default function GamesPage() {
           description="Each game has its own hub with open tournaments, team rankings, recent results and clips."
           action={{ label: "All tournaments", href: "/tournaments" }}
         />
-        <div className="posters mt-10">
+        <DealGrid className="posters mt-10">
           {GAMES.map(game => {
             const live = counts.get(game.slug);
             return (
-              <Link key={game.slug} href={`/games/${game.slug}`} className="poster field-host" style={gameStyle(game.slug)}>
+              <Link key={game.slug} href={`/games/${game.slug}`} data-tilt="" className="poster field-host" style={gameStyle(game.slug)}>
                 <GameField game={game.slug} />
                 <h3>{game.name}</h3>
                 <p>{game.genre} on {game.platform === "PC" ? "PC" : game.platform.toLowerCase()}, {game.teamSize} a side</p>
@@ -33,7 +34,7 @@ export default function GamesPage() {
               </Link>
             );
           })}
-        </div>
+        </DealGrid>
       </div>
     </PublicLayout>
   );

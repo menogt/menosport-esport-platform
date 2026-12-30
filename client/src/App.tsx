@@ -5,7 +5,11 @@ import SmoothScrollProvider from "@/components/SmoothScrollProvider";
 import ScrollToTop from "@/components/ScrollToTop";
 import PublicLayout from "@/components/site/PublicLayout";
 import Home from "@/pages/Home";
-import { Route, Switch } from "wouter";
+import { Route, Router as LocationRouter, Switch } from "wouter";
+import { useReportReady } from "@/fx/intro";
+import { MomentLayer } from "@/fx/MomentLayer";
+import { PointerFx } from "@/fx/PointerFx";
+import { PageWipe, useWipeLocation } from "@/fx/wipe";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
 
@@ -74,20 +78,26 @@ function Router() {
 }
 
 function PageFallback() {
-  return <PublicLayout><div className="min-h-screen" aria-busy="true" /></PublicLayout>;
+  return <PublicLayout><div className="min-h-screen" aria-busy="true" data-page-loading="" /></PublicLayout>;
 }
 
 function App() {
+  useReportReady();
   return (
     <ErrorBoundary>
       <ThemeProvider defaultTheme="dark">
         <SmoothScrollProvider>
           <TooltipProvider>
             <Toaster />
-            <ScrollToTop />
-            <Suspense fallback={<PageFallback />}>
-              <Router />
-            </Suspense>
+            <LocationRouter hook={useWipeLocation}>
+              <ScrollToTop />
+              <Suspense fallback={<PageFallback />}>
+                <Router />
+              </Suspense>
+              <PageWipe />
+              <MomentLayer />
+              <PointerFx />
+            </LocationRouter>
           </TooltipProvider>
         </SmoothScrollProvider>
       </ThemeProvider>

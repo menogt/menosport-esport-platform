@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { Link } from "wouter";
 import type { LucideIcon } from "lucide-react";
+import { CountUp } from "@/fx/CountUp";
+import { SliceText } from "@/fx/SliceText";
 import { cn } from "@/lib/utils";
 
 /** Page title with an optional description and one action. */
@@ -8,7 +10,7 @@ export function PageHeading({ title, description, action, className }: { title: 
   return (
     <div className={cn("flex flex-col gap-5 md:flex-row md:items-end md:justify-between", className)}>
       <div className="max-w-3xl">
-        <h1 className="text-5xl font-extrabold leading-[0.9] text-white md:text-7xl">{title}</h1>
+        <h1 className="text-5xl font-extrabold leading-[0.9] text-white md:text-7xl"><SliceText whenVisible>{title}</SliceText></h1>
         {description && <p className="mt-4 max-w-[60ch] text-base leading-7 text-white/70">{description}</p>}
       </div>
       {action && (typeof action === "object" && action !== null && "href" in action ? <Link href={action.href} className="text-link">{action.label}</Link> : action)}
@@ -19,7 +21,7 @@ export function PageHeading({ title, description, action, className }: { title: 
 export function SectionTitle({ title, action, className }: { title: ReactNode; action?: ReactNode; className?: string }) {
   return (
     <div className={cn("flex items-end justify-between gap-4", className)}>
-      <h2 className="text-3xl font-bold leading-none text-white md:text-4xl">{title}</h2>
+      <h2 className="text-3xl font-bold leading-none text-white md:text-4xl"><SliceText whenVisible>{title}</SliceText></h2>
       {action}
     </div>
   );
@@ -69,14 +71,14 @@ export function Stat({ label, value, hint, className }: { label: string; value: 
   return (
     <div className={cn("rounded-2xl bg-arena-panel p-4", className)}>
       <p className="text-sm text-white/70">{label}</p>
-      <p className="mt-1.5 font-display text-3xl font-bold leading-none text-white">{value}</p>
+      <p className="mt-1.5 font-display text-3xl font-bold leading-none text-white"><CountUp value={value} /></p>
       {hint && <p className="mt-2 text-sm text-white/70">{hint}</p>}
     </div>
   );
 }
 
 export function SkeletonBlock({ className }: { className?: string }) {
-  return <div className={cn("animate-pulse rounded-2xl bg-arena-panel", className)} />;
+  return <div className={cn("scan rounded-2xl bg-arena-panel", className)} />;
 }
 
 export function ErrorNotice({ message, className }: { message: string; className?: string }) {

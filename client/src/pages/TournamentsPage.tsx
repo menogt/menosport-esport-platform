@@ -10,6 +10,7 @@ import { TournamentCard } from "@/components/cards/TournamentCard";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { trpc } from "@/lib/trpc";
+import { DealGrid } from "@/fx/DealGrid";
 
 const STATUS_CHIPS: Array<{ value: TournamentStatus | ""; label: string }> = [
   { value: "", label: "All" },
@@ -125,8 +126,12 @@ export default function TournamentsPage() {
           {list.isError && <ErrorNotice message={list.error.message || "Tournaments could not be loaded."} className="mt-4" />}
           <div className="mt-4 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
             {list.isLoading && Array.from({ length: 6 }).map((_, index) => <SkeletonBlock key={index} className="h-[300px] rounded-3xl" />)}
-            {rows.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}
           </div>
+          {rows.length > 0 && (
+            <DealGrid className="grid gap-5 md:grid-cols-2 xl:grid-cols-3" deal={JSON.stringify(filters)}>
+              {rows.map(tournament => <TournamentCard key={tournament.id} tournament={tournament} />)}
+            </DealGrid>
+          )}
           {!list.isLoading && !list.isError && rows.length === 0 && (
             <EmptyState
               icon={Trophy}

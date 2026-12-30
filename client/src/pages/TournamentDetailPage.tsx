@@ -29,6 +29,8 @@ import { useRealtimeTables } from "@/hooks/useRealtimeTables";
 import { streamEmbedUrl } from "@/lib/streamEmbed";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { celebrate } from "@/fx/moments";
+import { SliceText } from "@/fx/SliceText";
 
 type Outputs = inferRouterOutputs<AppRouter>;
 type TournamentDetail = NonNullable<Outputs["tournaments"]["byId"]>;
@@ -169,7 +171,7 @@ function TournamentDetail({ tournamentId }: { tournamentId: number }) {
             <span className="text-sm text-white/80">{game?.name ?? tournament.game}, {FORMAT_LABELS[tournament.format].toLowerCase()}</span>
             {tournament.clanEligible && <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-white/70"><Shield className="h-3 w-3" /> Clan eligible</span>}
           </div>
-          <h1 className="mt-5 text-5xl font-extrabold leading-[0.9] text-white md:text-7xl">{tournament.name}</h1>
+          <h1 className="mt-5 text-5xl font-extrabold leading-[0.9] text-white md:text-7xl"><SliceText whenVisible>{tournament.name}</SliceText></h1>
           <p className="mt-4 text-base text-white/75">
             {fmtDate(tournament.startsAt)}{tournament.region ? `, ${tournament.region}` : ""}{tournament.sponsorName ? `. Presented by ${tournament.sponsorName}.` : ""}
           </p>
@@ -234,7 +236,7 @@ function ActionPanel({ tournament, viewer, signedIn, authLoading, hasMatches }: 
     onError: error => toast.error("Could not withdraw", { description: error.message }),
   });
   const checkIn = trpc.tournaments.checkIn.useMutation({
-    onSuccess: () => { toast.success("Checked in", { description: "Your slot in the bracket is secured." }); void refresh(); },
+    onSuccess: () => { celebrate({ tone: "lock", title: "Locked in", detail: "You are checked in. Your slot in the bracket is secured." }); void refresh(); },
     onError: error => toast.error("Check-in failed", { description: error.message }),
   });
 
@@ -304,7 +306,7 @@ function RegisterDialog({ open, onOpenChange, tournament, teams, onRegistered }:
   const [accepted, setAccepted] = useState(false);
   useEffect(() => { if (open) { setTeamId(teams[0]?.id ?? 0); setAccepted(false); } }, [open, teams]);
   const register = trpc.tournaments.register.useMutation({
-    onSuccess: () => { toast.success("Team registered", { description: `${teams.find(team => team.id === teamId)?.name ?? "Your team"} is in ${tournament.name}.` }); onRegistered(); },
+    onSuccess: () => { onRegistered(); celebrate({ tone: "lock", title: "Slot taken", detail: `${teams.find(team => team.id === teamId)?.name ?? "Your team"} is in ${tournament.name}.` }); },
     onError: error => toast.error("Registration failed", { description: error.message }),
   });
   return (
@@ -346,11 +348,11 @@ function OrganizerControls({ tournament, hasMatches }: { tournament: TournamentD
     onError: error => toast.error("Status change failed", { description: error.message }),
   });
   const generate = trpc.tournaments.generateBracket.useMutation({
-    onSuccess: rows => { toast.success("Bracket generated", { description: `${rows.length} matches scheduled.` }); void refresh(); },
+    onSuccess: rows => { celebrate({ tone: "win", title: "The draw is out", detail: `${rows.length} ${rows.length === 1 ? "match" : "matches"} scheduled.` }); void refresh(); },
     onError: error => toast.error("Bracket generation failed", { description: error.message }),
   });
   const swiss = trpc.tournaments.nextSwissRound.useMutation({
-    onSuccess: rows => { toast.success("Next Swiss round paired", { description: `${rows.length} matches created.` }); void refresh(); },
+    onSuccess: rows => { celebrate({ tone: "join", title: "Next round paired", detail: `${rows.length} ${rows.length === 1 ? "match" : "matches"} created.` }); void refresh(); },
     onError: error => toast.error("Pairing failed", { description: error.message }),
   });
 

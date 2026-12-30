@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "wouter";
 import { Minus, PackageCheck, PackagePlus, Plus, Receipt, Search, ShieldCheck, ShoppingBag, Trash2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -16,6 +16,9 @@ import { useAuth } from "@/_core/hooks/useAuth";
 import { ACCENTS } from "@/lib/gameTheme";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
+import { DealGrid } from "@/fx/DealGrid";
+import { flyInto } from "@/fx/fly";
+import { celebrate } from "@/fx/moments";
 
 type CartLine = { productId: number; sku: string; name: string; priceCents: number; currency: string; quantity: number; variantLabel: string; orgLabel: string };
 type RouterOutputs = inferRouterOutputs<AppRouter>;
@@ -147,12 +150,13 @@ export default function StorePage() {
     onSuccess: result => {
       setReceipt(result);
       setCart([]);
-      toast.success(`Sandbox order #${result.order.id} settled.`);
+      celebrate({ tone: "win", title: "Order placed", detail: `Sandbox order #${result.order.id}. No money moved.` });
       void utils.store.orders.mine.invalidate();
     },
     onError: error => toast.error(error.message),
   });
 
+  const cartRef = useRef<HTMLSpanElement>(null);
   const addToCart = (product: CatalogProduct, quantity = 1, variantLabel = "") => {
     const line: CartLine = { productId: product.id, sku: product.sku, name: product.name, priceCents: product.priceCents, currency: product.currency, quantity, variantLabel: variantLabel || "default", orgLabel: product.orgLabel ?? "Meno Arena" };
     setCart(lines => {
@@ -201,7 +205,7 @@ export default function StorePage() {
               ) : !products.length ? (
                 <EmptyState icon={ShoppingBag} title="Nothing matches" description="Try a different category, organisation, or search term." action={<Button type="button" variant="outline" onClick={() => { setCategory(""); setClanId(""); setSearch(""); }} className="border-white/15 text-white hover:bg-white/10">Reset filters</Button>} />
               ) : (
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                <DealGrid className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3" deal={`${category}|${clanId}`}>
                   {products.map(product => (
                     <article key={product.id} className="group flex flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift">
                       <button type="button" onClick={() => setActiveSku(product.sku)} className="text-left" aria-label={`View ${product.name}`}><ProductArt product={product} className="aspect-[5/4]" /></button>
@@ -211,12 +215,12 @@ export default function StorePage() {
                         <p className="mb-5 mt-1.5 text-sm text-white/70">{product.color ?? ""}{product.color && product.inventoryLabel ? ", " : ""}{product.inventoryLabel ?? ""}</p>
                         <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4">
                           <strong className="font-display text-2xl font-bold text-white">{formatCents(product.priceCents, product.currency)}</strong>
-                          <Button type="button" size="sm" onClick={() => addToCart(product)} className="bg-brand-300 text-ink hover:bg-brand-200 active:scale-[0.98]"><PackagePlus className="h-4 w-4" /> Add</Button>
+                          <Button type="button" size="sm" onClick={event => { flyInto(event.currentTarget.closest("article")?.querySelector("button > *"), cartRef.current); addToCart(product); }} className="bg-brand-300 text-ink hover:bg-brand-200 active:scale-[0.98]"><PackagePlus className="h-4 w-4" /> Add</Button>
                         </div>
                       </div>
                     </article>
                   ))}
-                </div>
+                </DealGrid>
               )}
             </div>
 
@@ -224,7 +228,7 @@ export default function StorePage() {
           </section>
 
           <aside className="h-fit space-y-4 lg:sticky lg:top-24">
-            <Panel eyebrow="Cart" title={<span className="inline-flex items-center gap-3">Your cart <span className="grid h-6 min-w-6 place-items-center rounded-full bg-brand-300 px-2 text-xs font-bold text-ink">{count}</span></span>} className="bg-arena-panel">
+            <Panel eyebrow="Cart" title={<span className="inline-flex items-center gap-3">Your cart <span ref={cartRef}><span key={count} className="bell-count grid h-6 min-w-6 place-items-center rounded-full bg-brand-300 px-2 text-xs font-bold text-ink">{count}</span></span></span>} className="bg-arena-panel">
               {cart.length === 0 ? (
                 <div className="py-6 text-center"><ShoppingBag className="mx-auto h-7 w-7 text-white/25" /><p className="mt-3 text-sm text-white/70">Your cart is waiting for a drop.</p></div>
               ) : (

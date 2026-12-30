@@ -6,10 +6,13 @@ import { GAMES } from "@shared/games";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { supabase } from "@/lib/supabase";
+import { supabase, supabaseConfigured } from "@/lib/supabase";
 import { trpc } from "@/lib/trpc";
 import { BrandMark } from "@/components/BrandMark";
-import { GameField } from "@/components/arena/GameField";
+import { Clip } from "@/components/arena/Clip";
+import { PlayerCardPreview } from "@/components/arena/PlayerCardPreview";
+import { celebrate } from "@/fx/moments";
+import { SliceText } from "@/fx/SliceText";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { authCallbackUrl, friendlyAuthError, passwordResetUrl, passwordStrength, safeNextPath, type LoginMode } from "@/lib/authRedirects";
 import { ACCOUNT_TYPES, HANDLE_MAX, REGION_OPTIONS, handleProblem, normalizeHandle, seedProfileFromSignup, suggestHandle, type AccountType, type SignupProfile } from "@/lib/onboarding";
@@ -189,7 +192,7 @@ export default function LoginPage({ initialMode }: { initialMode?: LoginMode } =
         }
         if (data.session) {
           await seedProfileFromSignup(data.session, input => utils.client.dashboard.updateProfile.mutate(input));
-          toast.success(`Welcome to Meno Arena, ${handle}.`);
+          celebrate({ tone: "join", title: `Welcome, ${handle}`, detail: "Your player card is ready. Find a team or start one." });
           navigate(next, { replace: true });
           return;
         }
@@ -293,9 +296,9 @@ export default function LoginPage({ initialMode }: { initialMode?: LoginMode } =
   }
 
   return (
-    <AuthShell>
+    <AuthShell aside={mode === "signup" ? <PlayerCardPreview handle={handle} game={primaryGame} region={REGION_OPTIONS.find(option => option.value === region)?.label ?? ""} role={ACCOUNT_TYPES.find(type => type.value === accountType)?.label ?? ""} /> : undefined}>
       <div className="mb-8">
-        <h2 className="text-5xl font-extrabold leading-[0.92]">{copy.title}</h2>
+        <h2 className="text-5xl font-extrabold leading-[0.92]"><SliceText key={mode}>{copy.title}</SliceText></h2>
         <p className="mt-4 text-sm leading-6 text-white/70">{copy.body}</p>
       </div>
 
@@ -305,6 +308,7 @@ export default function LoginPage({ initialMode }: { initialMode?: LoginMode } =
           <button type="button" role="tab" aria-selected={mode === "signup"} onClick={() => switchMode("signup")} className={`h-9 rounded-lg transition-colors ${mode === "signup" ? "bg-brand-300 text-ink" : "text-white/65 hover:text-white"}`}>Create account</button>
         </div>
       )}
+      {!supabaseConfigured && <FormError message="Accounts are not set up on this address. Use meno-arena.vercel.app to sign in or create an account." />}
 
       {mode === "signup" && (
         <ol className="mb-6 flex items-center gap-3 text-xs font-semibold" aria-label="Sign-up progress">
@@ -498,22 +502,22 @@ function FormError({ message, children }: { message: string | null; children?: R
   );
 }
 
-/** Split layout shared by the sign-in, callback, and reset screens. */
-export function AuthShell({ children }: { children: ReactNode }) {
+/** Split layout shared by the sign-in, callback, and reset screens. `aside` replaces the introduction beside the form. */
+export function AuthShell({ children, aside }: { children: ReactNode; aside?: ReactNode }) {
   return (
     <main className="min-h-[100dvh] bg-arena-bg text-white">
       <div className="grid min-h-[100dvh] lg:grid-cols-[1.1fr_0.9fr]">
         <section className="relative hidden overflow-hidden bg-arena-panel px-12 py-12 lg:flex lg:flex-col lg:justify-between">
-          <GameField game={null} className="absolute bottom-10 right-0 h-[34%] w-[38%] text-arena-lift" />
+          <div className="auth-scene" aria-hidden="true"><Clip name="hold" /></div>
           <BrandMark className="relative" />
           <div className="relative max-w-xl">
-            <h1 className="text-6xl font-extrabold leading-[0.88] text-white xl:text-8xl">Your next series starts here.</h1>
-            <p className="mt-6 max-w-md text-lg leading-8 text-white/75">Your roster, your matches and your results, in one place.</p>
+            <h1 className="text-6xl font-extrabold leading-[0.88] text-white xl:text-8xl"><SliceText>Your next series starts here.</SliceText></h1>
+            {aside ? <div className="mt-8">{aside}</div> : <><p className="mt-6 max-w-md text-lg leading-8 text-white/75">Your roster, your matches and your results, in one place.</p>
             <ul className="mt-8 grid max-w-md gap-3 text-sm text-white/70">
               <li className="flex items-center gap-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-300/10 text-brand-300"><AtSign className="h-3.5 w-3.5" /></span>A username that follows you into every bracket.</li>
               <li className="flex items-center gap-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-300/10 text-brand-300"><Gamepad2 className="h-3.5 w-3.5" /></span>Game hubs, leaderboards and match rooms tuned to your title.</li>
               <li className="flex items-center gap-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-300/10 text-brand-300"><Building2 className="h-3.5 w-3.5" /></span>Teams, clans and organizations under one roof.</li>
-            </ul>
+            </ul></>}
           </div>
           <p className="relative flex items-center gap-2 text-xs text-white/65"><LockKeyhole className="h-3.5 w-3.5" />Accounts are secured by Supabase Auth. Email confirmation is required.</p>
         </section>
