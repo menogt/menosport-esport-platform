@@ -24,19 +24,19 @@ export function AdminTournamentsTab() {
   const remove = trpc.admin.tournaments.remove.useMutation({ onSuccess: () => { toast.success("Tournament removed"); setRemoveTarget(null); void utils.admin.invalidate(); }, onError: error => toast.error("Removal failed", { description: error.message }) });
 
   return (
-    <AdminSection title="Tournaments" description="Status changes and bracket generation live on each tournament page; this list is for oversight and removal." action={<Link href="/tournaments/new"><Button size="sm" className="bg-lime-300 text-black hover:bg-lime-200">Create tournament</Button></Link>}>
+    <AdminSection title="Tournaments" description="Status changes and bracket generation live on each tournament page; this list is for oversight and removal." action={<Link href="/tournaments/new"><Button size="sm" className="bg-brand-300 text-ink hover:bg-brand-200">Create tournament</Button></Link>}>
       <Toolbar><Field label="Status" className="w-52"><SelectField value={status} onChange={setStatus} options={TOURNAMENT_STATUSES} allLabel="All statuses" /></Field></Toolbar>
       <AdminTable columns={["Tournament", "Game", "Format", "Status", "Starts", "Teams", "Prize", "Entry", "Organizer", ""]} loading={tournaments.isLoading} error={tournaments.error?.message} empty={!tournaments.data?.length} minWidth={1100}>
         {(tournaments.data ?? []).map(item => (
           <tr key={item.id}>
-            <td><Link href={`/tournaments/${item.id}`} className="text-white hover:text-lime-300">{item.name}</Link> <IdChip>#{item.id}</IdChip></td>
+            <td><Link href={`/tournaments/${item.id}`} className="text-white hover:text-brand-300">{item.name}</Link> <IdChip>#{item.id}</IdChip></td>
             <td><span className="inline-flex items-center gap-2"><GameThumb game={item.game} />{item.game}</span></td>
             <td>{FORMAT_LABELS[item.format as keyof typeof FORMAT_LABELS] ?? item.format}</td>
             <td><StatusPill status={item.status} /></td>
             <td className="whitespace-nowrap">{formatDateTime(item.startsAt)}</td>
-            <td className="font-mono">{item.registeredCount} / {item.maxTeams}</td>
-            <td className="font-mono">{formatCents(Number(item.prizePoolCents ?? 0))}</td>
-            <td className="font-mono">{item.entryFeeCents ? formatCents(Number(item.entryFeeCents)) : "Free"}</td>
+            <td className="">{item.registeredCount} / {item.maxTeams}</td>
+            <td className="">{formatCents(Number(item.prizePoolCents ?? 0))}</td>
+            <td className="">{item.entryFeeCents ? formatCents(Number(item.entryFeeCents)) : "Free"}</td>
             <td>{item.creator.name}</td>
             <td className="text-right"><Button size="sm" variant="outline" onClick={() => setRemoveTarget({ id: item.id, label: item.name })} className={dangerButton}><Trash2 className="h-3.5 w-3.5" /></Button></td>
           </tr>
@@ -70,13 +70,13 @@ export function AdminMatchesTab() {
       <AdminTable columns={["Match", "Tournament", "Round", "Score", "Status", "Scheduled", "Stream", ""]} loading={matches.isLoading} error={matches.error?.message} empty={!matches.data?.length} minWidth={1080}>
         {matches.data?.map(match => (
           <tr key={match.id}>
-            <td><Link href={`/matches/${match.id}`} className="text-white hover:text-lime-300">{match.homeTeam?.name ?? "TBD"} <span className="text-white/35">vs</span> {match.awayTeam?.name ?? "TBD"}</Link> <IdChip>#{match.id}</IdChip></td>
-            <td>{match.tournament ? <Link href={`/tournaments/${match.tournament.id}`} className="hover:text-lime-300">{match.tournament.name}</Link> : `#${match.tournamentId}`}</td>
-            <td className="font-mono text-xs">{match.bracket.replace(/_/g, " ")} · R{match.round}</td>
-            <td className="font-mono">{match.homeScore} — {match.awayScore}{match.winnerTeam && <span className="ml-2 text-[10px] uppercase text-lime-300">{match.winnerTeam.tag} won</span>}</td>
+            <td><Link href={`/matches/${match.id}`} className="text-white hover:text-brand-300">{match.homeTeam?.name ?? "TBD"} <span className="text-white/65">vs</span> {match.awayTeam?.name ?? "TBD"}</Link> <IdChip>#{match.id}</IdChip></td>
+            <td>{match.tournament ? <Link href={`/tournaments/${match.tournament.id}`} className="hover:text-brand-300">{match.tournament.name}</Link> : `#${match.tournamentId}`}</td>
+            <td className="text-xs">{match.bracket.replace(/_/g, " ")} · R{match.round}</td>
+            <td className="">{match.homeScore} — {match.awayScore}{match.winnerTeam && <span className="ml-2 text-xs text-brand-300">{match.winnerTeam.tag} won</span>}</td>
             <td><SelectField value={match.status} onChange={next => setMatchStatus.mutate({ matchId: match.id, status: next as MatchStatus })} options={MATCH_STATUSES} className="h-8 w-40" /></td>
             <td className="whitespace-nowrap">{formatDateTime(match.scheduledAt)}</td>
-            <td>{match.streamUrl ? <a href={match.streamUrl} target="_blank" rel="noreferrer" className="text-lime-300 hover:underline">Link</a> : "—"}</td>
+            <td>{match.streamUrl ? <a href={match.streamUrl} target="_blank" rel="noreferrer" className="text-brand-300 hover:underline">Link</a> : "—"}</td>
             <td className="text-right"><Button size="sm" variant="outline" onClick={() => setScheduleTarget({ id: match.id, label: `${match.homeTeam?.name ?? "TBD"} vs ${match.awayTeam?.name ?? "TBD"}`, scheduledAt: toLocalInput(match.scheduledAt), streamUrl: match.streamUrl ?? "" })} className={ghostButton}><CalendarClock className="mr-1.5 h-3.5 w-3.5" />Schedule</Button></td>
           </tr>
         ))}
@@ -106,10 +106,10 @@ export function AdminRegistrationsTab() {
       <AdminTable columns={["Team", "Tournament", "Status", "Seed", "Checked in", "Registered by", "Created"]} loading={registrations.isLoading} error={registrations.error?.message} empty={!registrations.data?.length} minWidth={980}>
         {registrations.data?.map(reg => (
           <tr key={reg.id}>
-            <td>{reg.team ? <Link href={`/teams/${reg.team.id}`} className="text-white hover:text-lime-300"><span className="font-mono text-xs text-white/50">{reg.team.tag}</span> {reg.team.name}</Link> : `#${reg.teamId}`} <IdChip>#{reg.id}</IdChip></td>
-            <td>{reg.tournament ? <Link href={`/tournaments/${reg.tournament.id}`} className="hover:text-lime-300">{reg.tournament.name}</Link> : `#${reg.tournamentId}`}</td>
+            <td>{reg.team ? <Link href={`/teams/${reg.team.id}`} className="text-white hover:text-brand-300"><span className="text-xs text-white/70">{reg.team.tag}</span> {reg.team.name}</Link> : `#${reg.teamId}`} <IdChip>#{reg.id}</IdChip></td>
+            <td>{reg.tournament ? <Link href={`/tournaments/${reg.tournament.id}`} className="hover:text-brand-300">{reg.tournament.name}</Link> : `#${reg.tournamentId}`}</td>
             <td><SelectField value={reg.status} onChange={next => setStatus.mutate({ registrationId: reg.id, status: next as RegistrationStatus })} options={REGISTRATION_STATUSES} className="h-8 w-40" /></td>
-            <td className="font-mono">{reg.seed ?? "—"}</td>
+            <td className="">{reg.seed ?? "—"}</td>
             <td className="whitespace-nowrap">{formatDateTime(reg.checkedInAt)}</td>
             <td>{reg.registeredByUser.name}</td>
             <td className="whitespace-nowrap">{formatDateTime(reg.createdAt)}</td>
@@ -141,14 +141,14 @@ export function AdminDisputesTab() {
         <AdminTable columns={["Match", "Tournament", "Reason", "Opened by", "Status", "Ruling", "Opened", ""]} loading={disputes.isLoading} error={disputes.error?.message} empty={!disputes.data?.length} minWidth={1100}>
           {(disputes.data ?? []).map(dispute => (
             <tr key={dispute.id}>
-              <td>{dispute.match ? <Link href={`/matches/${dispute.match.id}`} className="text-white hover:text-lime-300">{dispute.match.homeTeam?.name ?? "TBD"} <span className="text-white/35">vs</span> {dispute.match.awayTeam?.name ?? "TBD"}</Link> : `#${dispute.matchId}`}<span className="ml-2"><IdChip>#{dispute.id}</IdChip></span>{dispute.match && <span className="block font-mono text-[10px] text-white/40">{dispute.match.homeScore} — {dispute.match.awayScore} · {dispute.match.status}</span>}</td>
+              <td>{dispute.match ? <Link href={`/matches/${dispute.match.id}`} className="text-white hover:text-brand-300">{dispute.match.homeTeam?.name ?? "TBD"} <span className="text-white/65">vs</span> {dispute.match.awayTeam?.name ?? "TBD"}</Link> : `#${dispute.matchId}`}<span className="ml-2"><IdChip>#{dispute.id}</IdChip></span>{dispute.match && <span className="block text-xs text-white/70">{dispute.match.homeScore} — {dispute.match.awayScore} · {dispute.match.status}</span>}</td>
               <td>{dispute.match?.tournament?.name ?? "—"}</td>
-              <td className="max-w-[280px] whitespace-normal text-xs leading-5 text-white/60">{dispute.reason}</td>
+              <td className="max-w-[280px] whitespace-normal text-xs leading-5 text-white/70">{dispute.reason}</td>
               <td>{dispute.openedByUser.name}</td>
               <td><StatusPill status={dispute.status} /></td>
-              <td className="max-w-[240px] whitespace-normal text-xs leading-5 text-white/60">{dispute.adminDecision ? <>{dispute.adminDecision}{dispute.resolvedByUser && <span className="block text-[10px] text-white/35">by {dispute.resolvedByUser.name}</span>}</> : "—"}</td>
+              <td className="max-w-[240px] whitespace-normal text-xs leading-5 text-white/70">{dispute.adminDecision ? <>{dispute.adminDecision}{dispute.resolvedByUser && <span className="block text-xs text-white/65">by {dispute.resolvedByUser.name}</span>}</> : "—"}</td>
               <td className="whitespace-nowrap">{formatDateTime(dispute.createdAt)}</td>
-              <td className="text-right">{dispute.status !== "resolved" && dispute.match && <Button size="sm" onClick={() => setTarget({ id: dispute.id, label: `${dispute.match!.homeTeam?.name ?? "TBD"} vs ${dispute.match!.awayTeam?.name ?? "TBD"}`, teams: [dispute.match!.homeTeam, dispute.match!.awayTeam].filter((team): team is NonNullable<typeof team> => Boolean(team)).map(team => ({ id: team.id, name: team.name })), winnerTeamId: "", decision: "" })} className="bg-lime-300 text-black hover:bg-lime-200"><Gavel className="mr-1.5 h-3.5 w-3.5" />Resolve</Button>}</td>
+              <td className="text-right">{dispute.status !== "resolved" && dispute.match && <Button size="sm" onClick={() => setTarget({ id: dispute.id, label: `${dispute.match!.homeTeam?.name ?? "TBD"} vs ${dispute.match!.awayTeam?.name ?? "TBD"}`, teams: [dispute.match!.homeTeam, dispute.match!.awayTeam].filter((team): team is NonNullable<typeof team> => Boolean(team)).map(team => ({ id: team.id, name: team.name })), winnerTeamId: "", decision: "" })} className="bg-brand-300 text-ink hover:bg-brand-200"><Gavel className="mr-1.5 h-3.5 w-3.5" />Resolve</Button>}</td>
             </tr>
           ))}
         </AdminTable>
@@ -184,10 +184,10 @@ export function AdminPayoutsTab() {
         <AdminTable columns={["Placement", "Team", "Share", "Amount", "Status", "Paid at", "Updated"]} loading={payouts.isLoading} error={payouts.error?.message} empty={!payouts.data?.length} minWidth={760}>
           {payouts.data?.map(payout => (
             <tr key={payout.id}>
-              <td className="font-mono">{ordinal(payout.placement)}</td>
-              <td>{payout.team ? <Link href={`/teams/${payout.team.id}`} className="text-white hover:text-lime-300"><span className="font-mono text-xs text-white/50">{payout.team.tag}</span> {payout.team.name}</Link> : <span className="text-white/35">Unassigned</span>}</td>
-              <td className="font-mono">{payout.sharePercent}%</td>
-              <td className="font-mono text-white">{formatCents(payout.amountCents)}</td>
+              <td className="">{ordinal(payout.placement)}</td>
+              <td>{payout.team ? <Link href={`/teams/${payout.team.id}`} className="text-white hover:text-brand-300"><span className="text-xs text-white/70">{payout.team.tag}</span> {payout.team.name}</Link> : <span className="text-white/65">Unassigned</span>}</td>
+              <td className="">{payout.sharePercent}%</td>
+              <td className="text-white">{formatCents(payout.amountCents)}</td>
               <td><SelectField value={payout.status} onChange={next => setPayoutStatus.mutate({ payoutId: payout.id, status: next as PayoutStatus })} options={PAYOUT_STATUSES} className="h-8 w-36" /></td>
               <td className="whitespace-nowrap">{formatDateTime(payout.paidAt)}</td>
               <td className="whitespace-nowrap">{formatDateTime(payout.updatedAt)}</td>

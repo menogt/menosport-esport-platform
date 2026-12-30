@@ -1,123 +1,141 @@
 import { Link } from "wouter";
-import {
-  ArrowUpRight,
-  ChevronRight,
-  CircleDot,
-  Play,
-  Shield,
-  Trophy,
-} from "lucide-react";
-import { FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, formatCents } from "@shared/arena";
-import { GAMES } from "@shared/games";
-import { Button } from "@/components/ui/button";
-import { SiteHeader } from "@/components/site/PublicLayout";
-import ParallaxHeroArt from "@/components/ParallaxHeroArt";
-import ParallaxGameCard from "@/components/ParallaxGameCard";
-import { ScrollReveal, ShimmerLine } from "@/components/VisualEffects";
-import ArenaMotionDirector from "@/components/ArenaMotionDirector";
+import { Check } from "lucide-react";
+import { FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, formatCents, ordinal, type TournamentStatus } from "@shared/arena";
+import { GAMES, findGame } from "@shared/games";
+import { useAuth } from "@/_core/hooks/useAuth";
+import { SiteFooter, SiteHeader } from "@/components/site/PublicLayout";
+import { ErrorNotice, SkeletonBlock } from "@/components/site/Primitives";
+import { GameField } from "@/components/arena/GameField";
+import { HeroBracket } from "@/components/arena/HeroBracket";
+import { SlotMeter } from "@/components/arena/SlotMeter";
+import { TournamentPath, type PathStep } from "@/components/arena/TournamentPath";
+import { gameStyle } from "@/lib/gameTheme";
 import { trpc } from "@/lib/trpc";
 
-const CARD_ACCENTS = [
-  { accent: "#d8ff62", art: "linear-gradient(135deg, #142b2b 0%, #0f1719 52%, #252b16 100%)" },
-  { accent: "#89c7ff", art: "linear-gradient(135deg, #172748 0%, #121c2a 58%, #1c1b37 100%)" },
-  { accent: "#ffab78", art: "linear-gradient(135deg, #302014 0%, #171819 58%, #342117 100%)" },
-];
-
-const GAME_TONES: Record<string, { tone: string; glyph: string }> = {
-  valorant: { tone: "#d8ff62", glyph: "V" },
-  "mobile-legends": { tone: "#89c7ff", glyph: "M" },
-  "free-fire": { tone: "#ffab78", glyph: "F" },
-  "cod-mobile": { tone: "#c4a8ff", glyph: "C" },
-};
-
-const CLAN_COLORS = ["#d8ff62", "#89c7ff", "#ffab78", "#c4a8ff"];
-
-const fallbackLiveMatches = [
-  { id: 1, a: "Astra Forge Valorant", b: "Kairo Seven Valorant", game: "Valorant", score: "1 — 1", status: "LIVE", progress: "78%" },
-  { id: 2, a: "Orbit Syndicate MLBB", b: "Haven House", game: "Mobile Legends", score: "2 — 1", status: "COMPLETED", progress: "100%" },
-  { id: 3, a: "Nox Division Valorant", b: "Hush Protocol", game: "Valorant", score: "1 — 2", status: "COMPLETED", progress: "100%" },
-];
-
-function SectionLabel({ children }: { children: string }) {
-  return <p className="section-label">{children}</p>;
-}
-
-function Logo() {
-  return (
-    <Link href="/" className="brand-mark" aria-label="Meno Arena home">
-      <span className="brand-mark__symbol"><span /></span>
-      <span className="brand-mark__type">MENO<span>ARENA</span></span>
-    </Link>
-  );
-}
+const count = (value: number, one: string, many = `${one}s`) => `${value} ${value === 1 ? one : many}`;
 
 function Hero() {
   return (
-    <section className="hero-section">
-      <ArenaMotionDirector />
-      <div className="hero-grid" />
-      <div className="hero-scanline" />
-      <div className="hero-orb hero-orb--one" />
-      <div className="hero-orb hero-orb--two" />
-      <div className="hero-content page-shell">
-          <div className="hero-copy">
-          <div data-hero-intro className="eyebrow"><span className="eyebrow-dot" /> The competitive layer for everyone</div>
-          <h1 data-hero-intro>Play with<br /><em>intent.</em></h1>
-          <p data-hero-intro className="hero-lede">Meno Arena is where organized competition meets the people who make it matter. Find your next bracket, build a real team, and leave a mark.</p>
-          <div data-hero-intro className="hero-actions">
-            <Button className="button-primary" asChild><a href="#tournaments">Explore tournaments <ArrowUpRight size={16} /></a></Button>
-            <Button className="button-quiet" variant="ghost" asChild><a href="#how-it-works">How it works <ChevronRight size={16} /></a></Button>
+    <section className="hero">
+      <div className="page-shell">
+        <div className="hero__intro">
+          <h1>Win your half.<br />Take the bracket.</h1>
+          <div className="hero__side">
+            <p>Meno Arena runs esports tournaments from the first sign-up to the final payout. Enter with your team, play your matches, and watch the bracket move.</p>
+            <div className="hero__actions">
+              <Link href="/tournaments" className="btn btn--main">Find a tournament</Link>
+              <Link href="/tournaments/new" className="btn btn--line">Run your own</Link>
+            </div>
           </div>
-          <div data-hero-intro className="hero-proof"><div className="avatar-stack"><span>JF</span><span>RK</span><span>LM</span><span>+</span></div><span><strong>18,620</strong> competitors already in the arena</span></div>
         </div>
-        <ParallaxHeroArt />
+        <HeroBracket />
       </div>
-      <div className="hero-foot page-shell"><span>SCROLL TO ENTER</span><span className="hero-foot__line" /><span>EST. 2024 · WORLDWIDE</span></div>
     </section>
   );
 }
 
-function LiveTicker() {
-  const hub = trpc.community.hub.useQuery();
-  const rows = hub.data?.streamSchedule?.length
-    ? hub.data.streamSchedule.map(item => ({ id: item.matchId, a: item.homeTeam, b: item.awayTeam, game: item.game ?? "Arena", score: item.status === "live" ? "LIVE" : "VS" }))
-    : fallbackLiveMatches;
-  const tickers = [...rows, ...rows];
-  return <div className="live-ticker"><div className="page-shell live-ticker__inner"><div className="live-ticker__label"><CircleDot size={13} /> Live now</div><div className="ticker-viewport"><div className="ticker-items">{tickers.map((match, index) => <Link href={match.id ? `/matches/${match.id}` : "/tournaments/live"} className="ticker-match" key={`${match.a}-${index}`}><span>{match.game}</span><strong>{match.a}</strong><b>{match.score}</b><strong>{match.b}</strong></Link>)}</div></div><Link href="/tournaments/live" className="ticker-link">View all <ArrowUpRight size={14} /></Link></div></div>;
+const FIXTURE_ACTION: Partial<Record<TournamentStatus, string>> = { registration: "Register", checkin: "Check in", live: "Follow live" };
+
+function Fixtures() {
+  const featured = trpc.tournaments.featured.useQuery();
+  const rows = (featured.data ?? []).slice(0, 5);
+  return (
+    <section className="band" id="tournaments">
+      <div className="page-shell">
+        <div className="band__head">
+          <h2>On the schedule</h2>
+          <div className="flex flex-wrap gap-6">
+            <Link className="text-link" href="/tournaments/live">Live now</Link>
+            <Link className="text-link" href="/tournaments">All tournaments</Link>
+          </div>
+        </div>
+        {featured.isError && <ErrorNotice message="The schedule could not be loaded. Refresh the page to try again." />}
+        {featured.isLoading && <div className="grid gap-3">{Array.from({ length: 4 }, (_, index) => <SkeletonBlock key={index} className="h-[104px]" />)}</div>}
+        {featured.isSuccess && rows.length === 0 && <p className="text-white/70">Nothing is open right now. <Link href="/tournaments/new" className="text-link">Start a tournament</Link></p>}
+        {rows.length > 0 && (
+          <ul className="fixtures">
+            {rows.map(row => {
+              const starts = new Date(row.startsAt);
+              return (
+                <li className="fixture field-host" key={row.id}>
+                  <time className="fixture__date" dateTime={starts.toISOString()}><b>{starts.getDate()}</b><span>{starts.toLocaleDateString([], { month: "long" })}</span></time>
+                  <span className="fixture__art" style={{ ...gameStyle(row.game), background: "var(--game-field)" }}><GameField game={row.game} /></span>
+                  <div className="min-w-0">
+                    <h3><Link href={`/tournaments/${row.id}`}>{row.name}</Link></h3>
+                    <p>{row.status === "live" ? <span className="live-tag mr-2">Live</span> : `${TOURNAMENT_STATUS_LABELS[row.status]}. `}{findGame(row.game)?.name ?? row.game}, {FORMAT_LABELS[row.format].toLowerCase()}</p>
+                  </div>
+                  <SlotMeter taken={row.registeredCount} total={row.maxTeams} />
+                  <div className="fixture__prize">{formatCents(row.prizeBreakdown?.totalCents ?? row.prizePoolCents)}<small>{row.entryFeeCents ? `${formatCents(row.entryFeeCents)} entry` : "Free entry"}</small></div>
+                  <span className={`fixture__cta btn btn--sm ${row.status === "registration" ? "btn--main" : "btn--line"}`} aria-hidden="true">{FIXTURE_ACTION[row.status] ?? "Open"}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
 }
 
-function TournamentSection() {
+function HowItRuns() {
   const featured = trpc.tournaments.featured.useQuery();
-  const items = (featured.data ?? []).slice(0, 3);
+  const example = featured.data?.find(row => row.status === "registration") ?? featured.data?.[0];
+  const placements = (featured.data?.find(row => (row.prizeBreakdown?.placements.length ?? 0) > 1) ?? example)?.prizeBreakdown?.placements.slice(0, 3) ?? [];
+
+  const steps: PathStep[] = [
+    {
+      title: "Enter your team",
+      body: "Slots, entry fee and prize split are public before you commit. Your captain registers the roster and accepts the rules.",
+      proof: example ? <SlotMeter className="w-full max-w-[320px]" taken={example.registeredCount} total={example.maxTeams} /> : null,
+    },
+    {
+      title: "Check in",
+      body: "A window opens before the start. Check in so the organizer can draw the bracket from teams that turned up.",
+      proof: <span className="proof__chip proof__chip--main"><Check size={18} /> Your team is checked in</span>,
+    },
+    {
+      title: "Play your match",
+      body: "Every match has its own room with the schedule, both rosters and the stream.",
+      proof: <><span className="proof__chip proof__chip--home">Your team</span><span>against</span><span className="proof__chip proof__chip--away">Their team</span></>,
+    },
+    {
+      title: "Both captains sign off",
+      body: "One captain reports the score with a screenshot and the other confirms it. If they disagree, an admin reviews the evidence.",
+      proof: <><span className="proof__chip">You report 2 : 1</span><span className="proof__chip proof__chip--main"><Check size={18} /> They confirm</span></>,
+    },
+    {
+      title: "Move up, or get paid",
+      body: "The winner drops into the next match straight away. At the end, the pool is split by where each team finished.",
+      proof: placements.map(row => <span key={row.placement} className={`proof__chip ${row.placement === 1 ? "proof__chip--main" : ""}`}>{ordinal(row.placement)} {formatCents(row.amountCents)}</span>),
+    },
+  ];
+
   return (
-    <section className="section-block" id="tournaments">
+    <section className="band band--deep" id="how-it-works">
       <div className="page-shell">
-        <div className="section-heading">
-          <div><SectionLabel>01 / On the calendar</SectionLabel><h2>Find your next<br /><span>high-stakes room.</span></h2></div>
-          <Link className="text-link" href="/tournaments/live">View all tournaments <ArrowUpRight size={15} /></Link>
-        </div>
-        <div className="tournament-grid">
-          {items.map((tournament, index) => {
-            const theme = CARD_ACCENTS[index % CARD_ACCENTS.length];
-            const date = new Date(tournament.startsAt).toLocaleDateString([], { month: "short", day: "numeric" });
+        <div className="band__head"><h2>How a tournament runs</h2></div>
+        <TournamentPath steps={steps} />
+      </div>
+    </section>
+  );
+}
+
+function Games() {
+  const games = trpc.games.list.useQuery();
+  const counts = new Map((games.data ?? []).map(game => [game.slug as string, game]));
+  return (
+    <section className="band" id="games">
+      <div className="page-shell">
+        <div className="band__head"><h2>Pick your game</h2><Link className="text-link" href="/games">All game hubs</Link></div>
+        <div className="posters">
+          {GAMES.map(game => {
+            const live = counts.get(game.slug);
             return (
-              <article className={`tournament-card tournament-card--${index === 0 ? "featured" : ""}`} key={tournament.id} style={{ "--card-accent": theme.accent } as React.CSSProperties}>
-                <div className="tournament-card__art" style={{ background: theme.art }}>
-                  <span className="card-index">0{index + 1}</span>
-                  <span className="card-live-label">{TOURNAMENT_STATUS_LABELS[tournament.status]}</span>
-                  <div className="card-art-mark">{index === 0 ? <Shield size={50} strokeWidth={1} /> : <Trophy size={42} strokeWidth={1} />}</div>
-                </div>
-                <div className="tournament-card__body">
-                  <div className="card-meta"><span>{tournament.game}</span><span>{date}</span></div>
-                  <h3><Link href={`/tournaments/${tournament.id}`}>{tournament.name}</Link></h3>
-                  <p>{FORMAT_LABELS[tournament.format]}{tournament.clanEligible ? " · Clan eligible" : ""}</p>
-                  <div className="tournament-card__footer">
-                    <span><small>Prize pool</small><strong>{formatCents(tournament.prizePoolCents)}</strong></span>
-                    <span><small>Capacity</small><strong>{tournament.registeredCount} / {tournament.maxTeams} teams</strong></span>
-                    <Link className="circle-arrow" href={`/tournaments/${tournament.id}`} aria-label={`Open ${tournament.name}`}><ArrowUpRight size={16} /></Link>
-                  </div>
-                </div>
-              </article>
+              <Link key={game.slug} href={`/games/${game.slug}`} className="poster field-host" style={gameStyle(game.slug)}>
+                <GameField game={game.slug} />
+                <h3>{game.name}</h3>
+                <p>{live ? `${count(live.tournamentCount, "tournament")}, ${count(live.teamCount, "team")}` : game.tagline}</p>
+              </Link>
             );
           })}
         </div>
@@ -126,82 +144,81 @@ function TournamentSection() {
   );
 }
 
-function LiveMatches() {
-  const hub = trpc.community.hub.useQuery();
-  const matches = hub.data?.streamSchedule?.length
-    ? hub.data.streamSchedule.slice(0, 3).map(item => ({
-        id: item.matchId,
-        a: item.homeTeam,
-        b: item.awayTeam,
-        game: item.game ?? "Arena",
-        score: item.status === "live" ? "LIVE" : "UPCOMING",
-        status: item.status === "live" ? "ON AIR" : "SCHEDULED",
-        progress: item.status === "live" ? "72%" : "25%",
-      }))
-    : fallbackLiveMatches;
-  return <section className="section-block section-block--tight" id="matches"><div className="page-shell"><div className="section-heading section-heading--row"><div><SectionLabel>02 / Watch the room</SectionLabel><h2>Live <span>matches.</span></h2></div><div className="live-status"><span className="pulse-dot" /> Scores update in real time</div></div><div className="match-list">{matches.map((match) => <article className="match-row" key={match.id ?? `${match.a}-${match.b}`}><div className="match-row__game"><span className="game-mini game-mini--lime">{match.game.slice(0, 2).toUpperCase()}</span><span>{match.game}</span></div><div className="match-row__teams"><strong>{match.a}</strong><b>{match.score}</b><strong>{match.b}</strong></div><div className="match-row__progress"><div><span style={{ width: match.progress }} /></div><small>{match.status}</small></div><Link href={match.id ? `/matches/${match.id}` : "/tournaments/live"} className="watch-button"><Play size={13} fill="currentColor" /> Watch</Link></article>)}</div></div></section>;
-}
-
-function GameSection() {
-  const gamesQuery = trpc.games.list.useQuery();
-  const catalog = gamesQuery.data?.length
-    ? gamesQuery.data.map(game => ({
-        slug: game.slug,
-        name: game.name,
-        meta: `${game.tournamentCount} ${game.tournamentCount === 1 ? "event" : "events"} · ${game.teamCount} ${game.teamCount === 1 ? "team" : "teams"}`,
-        tone: GAME_TONES[game.slug]?.tone ?? "#d8ff62",
-        glyph: GAME_TONES[game.slug]?.glyph ?? game.shortName.slice(0, 1),
-      }))
-    : GAMES.map(game => ({
-        slug: game.slug,
-        name: game.name,
-        meta: game.tagline,
-        tone: GAME_TONES[game.slug]?.tone ?? "#d8ff62",
-        glyph: GAME_TONES[game.slug]?.glyph ?? game.shortName.slice(0, 1),
-      }));
-  return <section className="section-block section-block--dark" id="games"><div className="page-shell"><div className="section-heading"><div><SectionLabel>03 / Pick your arena</SectionLabel><h2>Every game has<br /><span>its own gravity.</span></h2></div><Link className="text-link" href="/games">Browse all games <ArrowUpRight size={15} /></Link></div><div className="game-grid">{catalog.map((game, index) => <ParallaxGameCard key={game.slug} name={game.name} meta={game.meta} tone={game.tone} index={index} glyph={game.glyph} href={`/games/${game.slug}`} />)}</div></div></section>;
-}
-
-function LeaderboardSection() {
-  const leaderboard = trpc.clans.leaderboard.useQuery({ limit: 4 });
+function ClanStandings() {
+  const leaderboard = trpc.clans.leaderboard.useQuery({ limit: 5 });
   const platform = trpc.analytics.platform.useQuery();
-  const rows = (leaderboard.data ?? []).slice(0, 4);
+  const rows = leaderboard.data ?? [];
+  const totals = platform.data;
   return (
-    <section className="section-block" id="teams">
-      <div className="page-shell leaderboard-layout">
-        <div className="leaderboard-intro">
-          <SectionLabel>04 / The standings</SectionLabel>
-          <h2>Built by<br /><span>the best.</span></h2>
-          <p>The teams at the top don’t get there by accident. Track the climb, find your rivals, and make the next move count.</p>
-          <Link className="text-link" href="/clans">Open leaderboard <ArrowUpRight size={15} /></Link>
-          <div className="stat-rule">
-            <span><strong>{platform.data?.clans ?? rows.length}</strong><small>active clans</small></span>
-            <span><strong>{platform.data?.players ?? 0}</strong><small>registered players</small></span>
+    <section className="band band--deep" id="clans">
+      <div className="page-shell">
+        <div className="band__head">
+          <div>
+            <h2>Clan standings</h2>
+            {totals && <p>{count(totals.players, "player")}, {count(totals.teams, "team")} and {count(totals.clans, "clan")} are on the platform today.</p>}
           </div>
+          <Link className="text-link" href="/clans">Full standings</Link>
         </div>
-        <div className="leaderboard-table">
-          <div className="leaderboard-table__head"><span>Global ranking</span><span>Trophies / earnings</span></div>
-          {rows.map((clan, index) => (
-            <Link href={`/clans/${clan.id}`} className="leaderboard-line" key={clan.id}>
-              <span className="leaderboard-rank">{String(clan.rank).padStart(2, "0")}</span>
-              <span className="team-avatar" style={{ background: CLAN_COLORS[index % CLAN_COLORS.length] }}>{clan.tag.slice(0, 1)}</span>
-              <span className="team-name"><strong>{clan.name}</strong><small>{clan.tag} · {clan.region ?? "Global"}</small></span>
-              <span className="team-points"><strong>{clan.trophies} trophies</strong><small className="positive">{formatCents(clan.prizeEarningsCents)}</small></span>
-              <ChevronRight size={16} className="leaderboard-chevron" />
-            </Link>
+        {leaderboard.isError && <ErrorNotice message="The standings could not be loaded. Refresh the page to try again." />}
+        {leaderboard.isLoading && <div className="grid gap-3">{Array.from({ length: 4 }, (_, index) => <SkeletonBlock key={index} className="h-[84px]" />)}</div>}
+        <ol className="ranks">
+          {rows.map(clan => (
+            <li key={clan.id}>
+              <Link href={`/clans/${clan.id}`} className="rank">
+                <span className="rank__no">{clan.rank}</span>
+                <span className="rank__name">{clan.name}<small>{clan.tag}, {clan.region ?? "Global"}</small></span>
+                <span className="rank__form"><div aria-hidden="true"><i style={{ width: `${clan.stats.winRate}%` }} /></div>{clan.stats.wins} won, {clan.stats.losses} lost</span>
+                <span className="rank__num">{clan.trophies}<small>{clan.trophies === 1 ? "trophy" : "trophies"}</small></span>
+                <span className="rank__num rank__num--earned">{formatCents(clan.prizeEarningsCents)}<small>earned</small></span>
+              </Link>
+            </li>
           ))}
+        </ol>
+        <Partner />
+      </div>
+    </section>
+  );
+}
+
+function Partner() {
+  const partner = trpc.sponsors.featured.useQuery({ placement: "landing" }).data?.[0];
+  return (
+    <div className="partner mt-10">
+      {partner ? <span>Presented by <strong>{partner.name}</strong></span> : <span>Put your brand inside live brackets.</span>}
+      <Link href="/sponsors" className="text-link">Sponsor a tournament</Link>
+    </div>
+  );
+}
+
+function LastSlot() {
+  const { isAuthenticated } = useAuth();
+  return (
+    <section className="last-slot">
+      <div className="page-shell last-slot__inner">
+        <h2>There is still a slot with your name on it.</h2>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 50H50V50H100M8 5V95" /></svg>
+        <div className="last-slot__slot">
+          <p>{isAuthenticated ? "Finish your player card so captains can find you and invite you." : "Create a player card, join a team or start one, and enter your first bracket."}</p>
+          {isAuthenticated ? <Link href="/profile" className="btn btn--ink">Open your profile</Link> : <Link href="/register" className="btn btn--ink">Create an account</Link>}
         </div>
       </div>
     </section>
   );
 }
 
-function SponsorSection() {
-  const landing = trpc.sponsors.featured.useQuery({ placement: "landing" });
-  const partner = landing.data?.[0];
-  return <section className="sponsor-strip"><div className="page-shell sponsor-strip__inner"><div><span className="sponsor-kicker">THE ARENA IS PRESENTED BY</span><strong>{partner?.name ?? "ARC / NINE"}</strong></div><ShimmerLine /><p>{partner?.body ?? "Partners who believe competitive gaming deserves a bigger stage."}</p><Link href="/sponsors" className="text-link">Partner with us <ArrowUpRight size={15} /></Link></div></section>;
-}
-
 export default function Home() {
-  return <div className="app-shell"><SiteHeader /><main><Hero /><LiveTicker /><ScrollReveal><TournamentSection /></ScrollReveal><ScrollReveal delay={60}><LiveMatches /></ScrollReveal><ScrollReveal delay={90}><GameSection /></ScrollReveal><ScrollReveal delay={120}><LeaderboardSection /></ScrollReveal><ScrollReveal delay={150}><SponsorSection /></ScrollReveal><ScrollReveal delay={180}><section className="final-cta" id="how-it-works"><div className="page-shell final-cta__inner"><div><SectionLabel>05 / Your move</SectionLabel><h2>There’s a bracket<br /><span>with your name on it.</span></h2></div><Button className="button-primary" asChild><Link href="/profile">Create your profile <ArrowUpRight size={16} /></Link></Button></div></section></ScrollReveal></main><footer className="site-footer"><div className="page-shell site-footer__inner"><Logo /><span>Competition, organized.</span><div className="footer-links"><a href="#how-it-works">About</a><Link href="/tournaments/live">Rules</Link><Link href="/sponsors">Sponsors</Link><a href="mailto:hello@menoarena.gg">Contact</a></div><span className="footer-copy">© 2024 Meno Arena</span></div></footer></div>;
+  return (
+    <div className="app-shell">
+      <SiteHeader />
+      <main className="page-enter">
+        <Hero />
+        <Fixtures />
+        <HowItRuns />
+        <Games />
+        <ClanStandings />
+        <LastSlot />
+      </main>
+      <SiteFooter />
+    </div>
+  );
 }

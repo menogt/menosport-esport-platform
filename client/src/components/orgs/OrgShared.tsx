@@ -40,7 +40,7 @@ export function SocialLinksRow({ socials, className }: { socials: Record<string,
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
       {entries.map(entry => (
-        <a key={entry.key} href={entry.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/60 transition-colors hover:border-lime-300/40 hover:text-lime-200">
+        <a key={entry.key} href={entry.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/70 transition-colors hover:border-brand-300/40 hover:text-brand-200">
           {entry.key === "youtube" ? <Youtube className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
           {entry.label}
         </a>
@@ -52,7 +52,7 @@ export function SocialLinksRow({ socials, className }: { socials: Record<string,
 export function LineupLockBadge({ lockedAt, className }: { lockedAt: Date | string | null | undefined; className?: string }) {
   const locked = Boolean(lockedAt);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 font-mono text-[9px] font-bold uppercase tracking-[0.16em]", locked ? "border-amber-300/40 bg-amber-300/10 text-amber-200" : "border-lime-300/40 bg-lime-300/10 text-lime-200", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold", locked ? "border-orange-300/40 bg-orange-300/10 text-orange-200" : "border-brand-300/40 bg-brand-300/10 text-brand-200", className)}>
       {locked ? <Lock className="h-3 w-3" /> : <LockOpen className="h-3 w-3" />}
       {locked ? "Lineup locked" : "Lineup open"}
     </span>
@@ -61,21 +61,21 @@ export function LineupLockBadge({ lockedAt, className }: { lockedAt: Date | stri
 
 export function RoleBadge({ role, className }: { role: string | null | undefined; className?: string }) {
   if (!role) return null;
-  const tone = role === "owner" || role === "captain" ? "border-lime-300/30 bg-lime-300/10 text-lime-200" : role === "manager" ? "border-sky-300/30 bg-sky-300/10 text-sky-200" : "border-white/10 bg-white/[0.04] text-white/50";
-  return <span className={cn("inline-flex rounded-md border px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em]", tone, className)}>{role}</span>;
+  const tone = role === "owner" || role === "captain" ? "border-brand-300/30 bg-brand-300/10 text-brand-200" : role === "manager" ? "border-sky-300/30 bg-sky-300/10 text-sky-200" : "border-white/10 bg-white/[0.04] text-white/70";
+  return <span className={cn("inline-flex rounded-md border px-1.5 py-0.5 text-xs font-bold", tone, className)}>{role}</span>;
 }
 
 /** Initials avatar for a player row. */
 export function PersonAvatar({ name, avatarUrl, className }: { name: string; avatarUrl?: string | null; className?: string }) {
   return (
-    <span className={cn("grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.08] font-mono text-xs font-bold text-white/70", className)}>
+    <span className={cn("grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-xl bg-white/[0.08] text-xs font-bold text-white/70", className)}>
       {avatarUrl ? <img src={avatarUrl} alt={name} className="h-full w-full object-cover" loading="lazy" /> : name.slice(0, 2).toUpperCase()}
     </span>
   );
 }
 
-export const fieldClass = "mt-2 border-white/10 bg-white/[0.04] text-white placeholder:text-white/25";
-export const selectClass = "mt-2 h-10 w-full rounded-md border border-white/10 bg-white/[0.04] px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-lime-300/60 [&>option]:bg-[#101510]";
+export const fieldClass = "mt-2 border-white/10 bg-white/[0.04] text-white placeholder:text-white/65";
+export const selectClass = "mt-2 h-10 w-full rounded-md border border-white/10 bg-arena-bg px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-300/60 [&>option]:bg-arena-panel";
 
 /** Image field backed by Supabase Storage through `useUpload`. Calls `onChange` with the public URL (or "" when cleared). */
 export function AssetUploadField({ label, bucket, value, onChange, hint, aspect = "square" }: { label: string; bucket: UploadBucket; value: string; onChange: (url: string) => void; hint?: string; aspect?: "square" | "wide" }) {
@@ -98,7 +98,7 @@ export function AssetUploadField({ label, bucket, value, onChange, hint, aspect 
 
   return (
     <div>
-      <Label className="text-white/55">{label}</Label>
+      <Label className="text-white/65">{label}</Label>
       <div className="mt-2 flex items-start gap-3">
         <div className={cn("grid shrink-0 place-items-center overflow-hidden rounded-xl border border-dashed border-white/15 bg-white/[0.03]", aspect === "square" ? "h-20 w-20" : "h-20 w-40")}>
           {value ? <img src={value} alt="" className="h-full w-full object-cover" /> : <ImagePlus className="h-5 w-5 text-white/25" />}
@@ -107,11 +107,11 @@ export function AssetUploadField({ label, bucket, value, onChange, hint, aspect 
           <input ref={inputRef} type="file" accept="image/*" className="hidden" onChange={event => void pick(event.target.files?.[0])} />
           <div className="flex flex-wrap gap-2">
             <Button type="button" size="sm" variant="outline" disabled={isUploading} onClick={() => inputRef.current?.click()} className="border-white/10 bg-transparent text-white/70 hover:bg-white/[0.06]">{isUploading ? "Uploading…" : value ? "Replace image" : "Upload image"}</Button>
-            {value && <Button type="button" size="sm" variant="ghost" onClick={() => onChange("")} className="text-white/45 hover:text-red-200"><Trash2 className="mr-1 h-3.5 w-3.5" />Remove</Button>}
+            {value && <Button type="button" size="sm" variant="ghost" onClick={() => onChange("")} className="text-white/70 hover:text-red-200"><Trash2 className="mr-1 h-3.5 w-3.5" />Remove</Button>}
           </div>
-          <Input value={value} onChange={event => onChange(event.target.value)} placeholder="https://…" className="border-white/10 bg-white/[0.04] text-xs text-white placeholder:text-white/25" />
-          {hint && !error && !localError && <p className="text-[11px] text-white/35">{hint}</p>}
-          {(error || localError) && <p className="text-[11px] text-red-300">{localError ?? error}</p>}
+          <Input value={value} onChange={event => onChange(event.target.value)} placeholder="https://…" className="border-white/10 bg-white/[0.04] text-xs text-white placeholder:text-white/65" />
+          {hint && !error && !localError && <p className="text-xs text-white/65">{hint}</p>}
+          {(error || localError) && <p className="text-xs text-red-300">{localError ?? error}</p>}
         </div>
       </div>
     </div>
@@ -134,13 +134,13 @@ export function OverlayCard({ open, onClose, eyebrow, title, children, wide }: {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 grid place-items-center overflow-y-auto bg-black/70 p-5 backdrop-blur-sm" onClick={onClose}>
-      <div className={cn("my-6 w-full rounded-3xl border border-white/10 bg-[#101510] p-6 text-white shadow-2xl", wide ? "max-w-2xl" : "max-w-lg")} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId}>
+      <div className={cn("my-6 w-full rounded-3xl border border-white/10 bg-arena-panel p-6 text-white shadow-2xl", wide ? "max-w-2xl" : "max-w-lg")} onClick={event => event.stopPropagation()} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-lime-300">{eyebrow}</p>
-            <h2 id={titleId} className="mt-2 font-display text-2xl font-semibold tracking-[-0.04em]">{title}</h2>
+            <p className="text-xs font-bold text-brand-300">{eyebrow}</p>
+            <h2 id={titleId} className="mt-2 font-display text-2xl font-semibold">{title}</h2>
           </div>
-          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-white/60 transition-colors hover:bg-white/[0.08] hover:text-white">
+          <button type="button" onClick={onClose} aria-label="Close" className="grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-white/10 bg-white/[0.04] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white">
             <X className="h-4 w-4" />
           </button>
         </div>

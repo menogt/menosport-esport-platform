@@ -32,11 +32,11 @@ export function CheckInButton({ status, open, opensAt, checkedInAt, onCheckIn, p
   }, [target, open]);
 
   if (status === "checked_in") {
-    return <div className={cn("inline-flex h-12 items-center gap-2 rounded-xl border border-lime-300/40 bg-lime-300/10 px-4 font-semibold text-lime-200", className)}><CheckCircle2 className="h-4 w-4" /> Checked in{checkedInAt ? ` · ${new Date(checkedInAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</div>;
+    return <div className={cn("inline-flex h-12 items-center gap-2 rounded-xl border border-brand-300/40 bg-brand-300/10 px-4 font-semibold text-brand-200", className)}><CheckCircle2 className="h-4 w-4" /> Checked in{checkedInAt ? `, ${new Date(checkedInAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}` : ""}</div>;
   }
   if (!status || status === "withdrawn") return null;
   if (!open) {
-    return <div className={cn("inline-flex h-12 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 font-mono text-xs text-white/55", className)}><Clock3 className="h-4 w-4" /> Check-in {target && target.getTime() > Date.now() ? `opens in ${tick}` : "not open yet"}</div>;
+    return <div className={cn("inline-flex h-12 items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-4 text-xs text-white/65", className)}><Clock3 className="h-4 w-4" /> Check-in {target && target.getTime() > Date.now() ? `opens in ${tick}` : "not open yet"}</div>;
   }
-  return <Button onClick={onCheckIn} disabled={pending} className={cn("h-12 rounded-xl bg-lime-300 px-5 font-semibold text-black hover:bg-lime-200", className)}><LogIn className="mr-2 h-4 w-4" />{pending ? "Checking in…" : "Check in now"}</Button>;
+  return <Button onClick={onCheckIn} disabled={pending} className={cn("h-12 rounded-xl bg-brand-300 px-5 font-semibold text-ink hover:bg-brand-200", className)}><LogIn className="mr-2 h-4 w-4" />{pending ? "Checking in…" : "Check in now"}</Button>;
 }

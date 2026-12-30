@@ -1,19 +1,17 @@
 import { findGame } from "@shared/games";
+import { gameTheme } from "@/lib/gameTheme";
 import { cn } from "@/lib/utils";
-import { gameAccent } from "@/components/GameHeaderBanner";
 
-/** Tiny game badge for tournament cards, match cards, and clan sub-team rows. */
+/** Small game badge for tournament cards, match rows, and clan rosters. */
 export function GameThumb({ game, size = "sm", className }: { game: string | null | undefined; size?: "sm" | "md"; className?: string }) {
   const definition = findGame(game);
-  const accent = gameAccent(game);
-  const initials = definition?.shortName ?? (game ?? "??").slice(0, 2).toUpperCase();
   return (
     <span
-      className={cn("inline-grid shrink-0 place-items-center overflow-hidden rounded-md border font-mono font-bold tracking-[0.08em] text-white/80", size === "sm" ? "h-6 w-9 text-[8px]" : "h-9 w-14 text-[10px]", className)}
-      style={{ borderColor: `color-mix(in srgb, ${accent} 35%, transparent)`, background: `linear-gradient(135deg, color-mix(in srgb, ${accent} 22%, #101412), #0d1110)` }}
+      className={cn("inline-grid shrink-0 place-items-center overflow-hidden rounded-md font-display font-bold leading-none text-ink", size === "sm" ? "h-6 min-w-11 px-1.5 text-sm" : "h-10 min-w-14 px-2 text-lg", className)}
+      style={{ background: gameTheme(game).field }}
       title={definition?.name ?? game ?? undefined}
     >
-      {definition?.headerImage ? <img src={definition.headerImage} alt="" className="h-full w-full object-cover" loading="lazy" /> : initials}
+      {definition?.shortName ?? (game ?? "??").slice(0, 2).toUpperCase()}
     </span>
   );
 }

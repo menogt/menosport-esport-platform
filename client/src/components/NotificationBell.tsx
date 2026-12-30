@@ -46,9 +46,9 @@ export function NotificationBell({ userId, className }: { userId: number; classN
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <button type="button" aria-label={count ? `Notifications, ${count} unread` : "Notifications"} className={cn("relative grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-300", className)}>
+        <button type="button" aria-label={count ? `Notifications, ${count} unread` : "Notifications"} className={cn("relative grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300", className)}>
           <Bell className="h-4 w-4" />
-          {count > 0 && <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-lime-300 px-1 py-px text-center font-mono text-[9px] font-bold leading-4 text-black">{count > 99 ? "99+" : count}</span>}
+          {count > 0 && <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-brand-300 px-1 py-px text-center text-xs font-bold leading-4 text-ink">{count > 99 ? "99+" : count}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={10} className="w-[min(92vw,380px)] border-0 bg-transparent p-0 shadow-none">
@@ -57,7 +57,7 @@ export function NotificationBell({ userId, className }: { userId: number; classN
           loading={list.isLoading}
           onMarkAllRead={() => markRead.mutate({})}
           onMarkRead={id => markRead.mutate({ ids: [id] })}
-          className="bg-[#0d110d] shadow-2xl shadow-black/50"
+          className="bg-arena-panel shadow-2xl shadow-black/50"
         />
       </PopoverContent>
     </Popover>

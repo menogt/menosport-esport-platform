@@ -32,6 +32,7 @@ import {
   ShieldCheck,
 } from "lucide-react";
 import { CSSProperties, useEffect, useRef, useState } from "react";
+import { BrandMark } from "@/components/BrandMark";
 import { Link, useLocation } from "wouter";
 import { DashboardLayoutSkeleton } from "./DashboardLayoutSkeleton";
 import { NotificationBell } from "./NotificationBell";
@@ -72,15 +73,12 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
   if (loading) return <DashboardLayoutSkeleton />;
   if (!user) {
     return (
-      <div className="min-h-screen bg-[#070907] text-white flex items-center justify-center px-6">
-        <div className="w-full max-w-md rounded-[2rem] border border-white/10 bg-white/[0.04] p-8 shadow-2xl shadow-lime-950/20">
-          <Link href="/" className="mb-8 flex items-center gap-3 text-lime-300" aria-label="Meno Arena home">
-            <span className="grid h-10 w-10 place-items-center rounded-2xl bg-lime-300 text-[#080b08] font-black">M</span>
-            <span className="font-black tracking-[0.2em] text-xs">MENO ARENA / AUTH</span>
-          </Link>
-          <h1 className="text-3xl font-semibold tracking-tight">Your competitive command center.</h1>
-          <p className="mt-3 text-sm leading-6 text-white/55">Sign in to manage your roster, review match windows, and move through the live circuit.</p>
-          <Button onClick={() => { window.location.href = "/login"; }} className="mt-8 h-12 w-full rounded-xl bg-lime-300 text-black hover:bg-lime-200">Continue with Supabase</Button>
+      <div className="min-h-screen bg-arena-bg text-white flex items-center justify-center px-6">
+        <div className="w-full max-w-md rounded-3xl bg-arena-panel p-8">
+          <BrandMark className="mb-10" />
+          <h1 className="text-5xl font-extrabold leading-[0.92]">Sign in to see your dashboard.</h1>
+          <p className="mt-3 text-sm leading-6 text-white/65">Your teams, upcoming matches and invites are kept here.</p>
+          <Button onClick={() => { window.location.href = "/login"; }} className="mt-8 h-12 w-full bg-brand-300 text-ink hover:bg-brand-200">Sign in</Button>
         </div>
       </div>
     );
@@ -135,37 +133,37 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
   return (
     <>
       <div className="relative" ref={sidebarRef}>
-        <Sidebar collapsible="icon" className="border-r border-white/[0.07] bg-[#090c09]" disableTransition={isResizing}>
+        <Sidebar collapsible="icon" className="border-r border-white/[0.07] bg-arena-bg" disableTransition={isResizing}>
           <SidebarHeader className="h-[4.5rem] justify-center border-b border-white/[0.07]">
             <div className="flex items-center gap-3 px-2">
-              <button onClick={toggleSidebar} aria-label="Toggle navigation" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-lime-300 text-[#080b08] shadow-[0_0_24px_rgba(190,242,100,0.18)]">
+              <button onClick={toggleSidebar} aria-label="Toggle navigation" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-300 text-arena-bg">
                 <PanelLeft className="h-4 w-4" />
               </button>
-              {!isCollapsed && <Link href="/" className="min-w-0 flex-1" aria-label="Meno Arena home"><p className="truncate text-sm font-black tracking-[0.18em] text-white hover:text-lime-300">MENO ARENA</p><p className="mt-0.5 text-[10px] uppercase tracking-[0.22em] text-white/35">Player network</p></Link>}
+              {!isCollapsed && <Link href="/" className="min-w-0 flex-1" aria-label="Meno Arena home"><p className="truncate font-display text-xl font-bold leading-tight text-white hover:text-brand-300">Meno Arena</p><p className="mt-0.5 text-xs text-white/65">Player network</p></Link>}
               {!isCollapsed && !isMobile && user && <NotificationBell userId={user.id} />}
             </div>
           </SidebarHeader>
           <SidebarContent className="gap-0 px-2 py-5">
             {isCollapsed && !isMobile && user && <div className="mb-4 flex justify-center"><NotificationBell userId={user.id} /></div>}
-            <p className="px-3 pb-3 text-[10px] font-bold uppercase tracking-[0.22em] text-white/25 group-data-[collapsible=icon]:hidden">Workspace</p>
+            <p className="px-3 pb-3 text-xs font-bold text-white/60 group-data-[collapsible=icon]:hidden">Workspace</p>
             <SidebarMenu>
               {visibleItems.map(item => {
                 const active = isActivePath(location, item.path);
-                return <SidebarMenuItem key={item.path}><SidebarMenuButton isActive={active} onClick={() => setLocation(item.path)} tooltip={item.label} className="mb-1 h-11 rounded-xl text-white/55 hover:bg-white/[0.06] hover:text-white data-[active=true]:bg-lime-300 data-[active=true]:text-black data-[active=true]:shadow-[0_8px_24px_rgba(190,242,100,0.12)]"><item.icon className="h-4 w-4" /><span>{item.label}</span>{!isCollapsed && active && <ChevronRight className="ml-auto h-3.5 w-3.5" />}</SidebarMenuButton></SidebarMenuItem>;
+                return <SidebarMenuItem key={item.path}><SidebarMenuButton isActive={active} onClick={() => setLocation(item.path)} tooltip={item.label} className="mb-1 h-11 rounded-xl text-white/65 hover:bg-white/[0.06] hover:text-white data-[active=true]:bg-brand-300 data-[active=true]:text-ink"><item.icon className="h-4 w-4" /><span>{item.label}</span>{!isCollapsed && active && <ChevronRight className="ml-auto h-3.5 w-3.5" />}</SidebarMenuButton></SidebarMenuItem>;
               })}
             </SidebarMenu>
           </SidebarContent>
           <SidebarFooter className="border-t border-white/[0.07] p-3">
             <DropdownMenu>
-              <DropdownMenuTrigger asChild><button className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-lime-300"><Avatar className="h-9 w-9 border border-lime-300/30 bg-lime-300/10"><AvatarFallback className="bg-transparent text-xs font-bold text-lime-200">{user?.name?.charAt(0).toUpperCase() ?? "M"}</AvatarFallback></Avatar><div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden"><p className="truncate text-sm font-semibold text-white">{user?.name || "Arena player"}</p><p className="mt-1 truncate text-[11px] text-white/35">{user?.email || "Signed in"}</p></div></button></DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-52 border-white/10 bg-[#101510] text-white"><DropdownMenuItem onClick={logout} className="cursor-pointer text-red-300 focus:bg-red-400/10 focus:text-red-200"><LogOut className="mr-2 h-4 w-4" />Sign out</DropdownMenuItem></DropdownMenuContent>
+              <DropdownMenuTrigger asChild><button className="flex w-full items-center gap-3 rounded-xl p-2 text-left hover:bg-white/[0.06] focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300"><Avatar className="h-9 w-9 border border-brand-300/30 bg-brand-300/10"><AvatarFallback className="bg-transparent text-xs font-bold text-brand-200">{user?.name?.charAt(0).toUpperCase() ?? "M"}</AvatarFallback></Avatar><div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden"><p className="truncate text-sm font-semibold text-white">{user?.name || "Arena player"}</p><p className="mt-1 truncate text-xs text-white/65">{user?.email || "Signed in"}</p></div></button></DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-52 border-white/10 bg-arena-panel text-white"><DropdownMenuItem onClick={logout} className="cursor-pointer text-red-300 focus:bg-red-400/10 focus:text-red-200"><LogOut className="mr-2 h-4 w-4" />Sign out</DropdownMenuItem></DropdownMenuContent>
             </DropdownMenu>
           </SidebarFooter>
         </Sidebar>
-        <div className={`absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-lime-300/20 ${isCollapsed ? "hidden" : ""}`} onMouseDown={() => setIsResizing(true)} />
+        <div className={`absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-brand-300/20 ${isCollapsed ? "hidden" : ""}`} onMouseDown={() => setIsResizing(true)} />
       </div>
-      <SidebarInset className="min-w-0 overflow-x-hidden bg-[#070907]">
-        {isMobile && <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-white/[0.07] bg-[#090c09]/90 px-3 backdrop-blur"><SidebarTrigger className="h-9 w-9 rounded-lg text-white" /><span className="flex-1 truncate text-sm font-semibold text-white">{activeMenuItem?.label ?? "Arena"}</span>{user && <NotificationBell userId={user.id} />}</div>}
+      <SidebarInset className="min-w-0 overflow-x-hidden bg-arena-bg">
+        {isMobile && <div className="sticky top-0 z-40 flex h-14 items-center gap-3 border-b border-white/[0.07] bg-arena-bg/90 px-3 backdrop-blur"><SidebarTrigger className="h-9 w-9 rounded-lg text-white" /><span className="flex-1 truncate text-sm font-semibold text-white">{activeMenuItem?.label ?? "Arena"}</span>{user && <NotificationBell userId={user.id} />}</div>}
         <main className="min-h-screen min-w-0">{children}</main>
       </SidebarInset>
     </>

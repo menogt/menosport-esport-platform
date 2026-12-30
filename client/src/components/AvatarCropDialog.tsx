@@ -78,13 +78,13 @@ export function AvatarCropDialog({ file, size = 512, onCancel, onCropped }: Avat
 
   return (
     <div className="fixed inset-0 z-[60] grid place-items-center bg-black/75 p-4 backdrop-blur-sm" role="dialog" aria-modal="true" aria-label="Crop profile photo">
-      <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-[#101510] p-5 text-white shadow-2xl">
+      <div className="w-full max-w-sm rounded-3xl border border-white/10 bg-arena-panel p-5 text-white shadow-2xl">
         <div className="flex items-center justify-between">
           <div>
-            <p className="font-mono text-[10px] uppercase tracking-[0.22em] text-lime-300">Profile photo</p>
-            <h3 className="mt-1 font-display text-lg font-semibold tracking-[-0.03em]">Crop your photo</h3>
+            <p className="text-xs text-brand-300">Profile photo</p>
+            <h3 className="mt-1 font-display text-lg font-semibold">Crop your photo</h3>
           </div>
-          <button type="button" onClick={onCancel} aria-label="Cancel" className="grid h-9 w-9 place-items-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
+          <button type="button" onClick={onCancel} aria-label="Cancel" className="grid h-9 w-9 place-items-center rounded-xl text-white/70 hover:bg-white/10 hover:text-white"><X className="h-4 w-4" /></button>
         </div>
         <div className="mt-4 flex justify-center">
           <div className="relative overflow-hidden rounded-2xl border border-white/10 bg-black" style={{ width: preview, height: preview }}>
@@ -98,18 +98,18 @@ export function AvatarCropDialog({ file, size = 512, onCancel, onCropped }: Avat
               onPointerUp={() => setDragging(null)}
               onPointerCancel={() => setDragging(null)}
             />
-            <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-lime-300/50" />
+            <div className="pointer-events-none absolute inset-0 rounded-2xl ring-1 ring-inset ring-brand-300/50" />
             <div className="pointer-events-none absolute inset-0 rounded-full ring-[999px] ring-black/45" />
           </div>
         </div>
-        <label className="mt-4 flex items-center gap-3 text-xs text-white/60">
-          <ZoomIn className="h-4 w-4 text-white/40" />
-          <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={event => setZoom(Number(event.target.value))} className="w-full accent-lime-300" aria-label="Zoom" />
+        <label className="mt-4 flex items-center gap-3 text-xs text-white/70">
+          <ZoomIn className="h-4 w-4 text-white/70" />
+          <input type="range" min={1} max={3} step={0.01} value={zoom} onChange={event => setZoom(Number(event.target.value))} className="w-full accent-brand-300" aria-label="Zoom" />
         </label>
-        <p className="mt-2 text-[11px] text-white/35">Drag to reposition. The circle shows how the photo appears across the arena.</p>
+        <p className="mt-2 text-xs text-white/65">Drag to reposition. The circle shows how the photo appears across the arena.</p>
         <div className="mt-5 flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={onCancel} className="text-white/60 hover:text-white">Cancel</Button>
-          <Button type="button" onClick={confirm} disabled={!image} className="bg-lime-300 text-black hover:bg-lime-200"><Check className="mr-2 h-4 w-4" /> Use photo</Button>
+          <Button type="button" variant="ghost" onClick={onCancel} className="text-white/70 hover:text-white">Cancel</Button>
+          <Button type="button" onClick={confirm} disabled={!image} className="bg-brand-300 text-ink hover:bg-brand-200"><Check className="mr-2 h-4 w-4" /> Use photo</Button>
         </div>
       </div>
     </div>

@@ -5,10 +5,9 @@ import { toast } from "sonner";
 import { MEDIA_KINDS, type MediaKind } from "@shared/arena";
 import { GAMES, findGame } from "@shared/games";
 import PublicLayout from "@/components/site/PublicLayout";
-import { EmptyState, ErrorNotice, PageHeading, Panel, SectionTitle, SkeletonBlock } from "@/components/site/Primitives";
+import { EmptyState, FilterChip, ErrorNotice, PageHeading, Panel, SectionTitle, SkeletonBlock } from "@/components/site/Primitives";
 import { MediaVideoCard, type MediaCardView } from "@/components/cards/MediaVideoCard";
-import { gameAccent } from "@/components/GameHeaderBanner";
-import { GameThumb } from "@/components/GameThumb";
+import { gameAccent } from "@/lib/gameTheme";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
@@ -28,16 +27,8 @@ const formatDuration = (seconds?: number | null) => (seconds ? `${Math.floor(sec
 const isDemoPlaceholderUrl = (url?: string | null) => Boolean(url && /^https?:\/\/demo\.menoarena\.gg\//i.test(url));
 const isVideoUrl = (url?: string | null) => Boolean(url && !isDemoPlaceholderUrl(url) && /\.(mp4|webm|mov)(\?|$)/i.test(url));
 
-const fieldClass = "border-white/10 bg-black/30 text-white placeholder:text-white/30";
-const selectClass = "h-9 w-full rounded-md border border-white/10 bg-black/30 px-3 text-sm text-white outline-none focus-visible:border-lime-300/60";
-
-function FilterChip({ active, onClick, children }: { active: boolean; onClick: () => void; children: React.ReactNode }) {
-  return (
-    <button type="button" onClick={onClick} className={cn("rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors", active ? "border-lime-300 bg-lime-300/10 text-lime-300" : "border-white/15 text-white/60 hover:border-white/40 hover:text-white")}>
-      {children}
-    </button>
-  );
-}
+const fieldClass = "h-10 border-white/10 bg-arena-bg text-white placeholder:text-white/65";
+const selectClass = "h-10 w-full rounded-md border border-white/10 bg-arena-bg px-3 text-sm text-white outline-none focus-visible:border-brand-300/60";
 
 /** Reads a video file's duration client-side so uploads carry `durationSeconds` without a server probe. */
 function probeDuration(file: File): Promise<number | null> {
@@ -79,7 +70,7 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
 
   return (
     <Dialog open={Boolean(media)} onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent showCloseButton={false} className="max-h-[92vh] w-[min(96vw,1100px)] overflow-y-auto border-white/15 bg-[#0d110d] p-0 text-white sm:max-w-[1100px]">
+      <DialogContent showCloseButton={false} className="max-h-[92vh] w-[min(96vw,1100px)] overflow-y-auto border-white/15 bg-arena-panel p-0 text-white sm:max-w-[1100px]">
         <div className="grid md:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
           <div className="relative aspect-[9/16] max-h-[80vh] bg-black md:aspect-auto md:min-h-[520px]">
             {isVideoUrl(item.assetUrl) && !videoFailed ? (
@@ -87,10 +78,10 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
             ) : (item.thumbnailUrl || (item.assetUrl && !isDemoPlaceholderUrl(item.assetUrl) && !videoFailed)) ? (
               <img src={item.thumbnailUrl ?? item.assetUrl ?? undefined} alt={item.title} className="absolute inset-0 h-full w-full object-contain" />
             ) : (
-              <div className="absolute inset-0 grid place-items-center" style={{ background: `linear-gradient(160deg, color-mix(in srgb, ${accent} 28%, #0d110d) 0%, #0b0d0e 60%, color-mix(in srgb, ${accent} 12%, #0b0d0e) 100%)` }}>
+              <div className="absolute inset-0 grid place-items-center" style={{ background: accent }}>
                 <div className="text-center">
-                  <p className="font-display text-[96px] font-semibold tracking-[-0.08em] text-white/[0.08]">{(item.clan?.tag ?? item.kind).slice(0, 3).toUpperCase()}</p>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/40">Asset not attached in the demo dataset</p>
+                  <p className="font-display text-[96px] font-semibold text-ink/20">{(item.clan?.tag ?? item.kind).slice(0, 3).toUpperCase()}</p>
+                  <p className="text-sm font-medium text-ink">Asset not attached in the demo dataset</p>
                 </div>
               </div>
             )}
@@ -98,24 +89,24 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
           <div className="flex flex-col p-6 md:p-8">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: accent }}>{KIND_LABEL[item.kind]} {item.game ? `· ${findGame(item.game)?.shortName ?? item.game}` : ""}</p>
-                <DialogTitle className="mt-2 font-display text-2xl font-semibold leading-tight tracking-[-0.04em] text-white md:text-3xl">{item.title}</DialogTitle>
+                <p className="text-xs" style={{ color: accent }}>{KIND_LABEL[item.kind]} {item.game ? `· ${findGame(item.game)?.shortName ?? item.game}` : ""}</p>
+                <DialogTitle className="mt-2 font-display text-2xl font-semibold leading-tight text-white md:text-3xl">{item.title}</DialogTitle>
               </div>
               <Button type="button" variant="outline" size="icon" onClick={onClose} className="shrink-0 border-white/15 bg-transparent text-white hover:bg-white/10" aria-label="Close"><X className="h-4 w-4" /></Button>
             </div>
-            <DialogDescription className="mt-3 text-sm leading-6 text-white/55">{item.description ?? "No description."}</DialogDescription>
-            <p className="mt-4 font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">
-              {item.clan?.name ? <>{item.clan.name} · </> : null}{item.uploader?.handle ?? item.uploader?.name ?? "Meno Arena"}
+            <DialogDescription className="mt-3 text-sm leading-6 text-white/65">{item.description ?? "No description."}</DialogDescription>
+            <p className="mt-4 text-xs text-white/70">
+              {item.clan?.name ? <>{item.clan.name}, </> : null}{item.uploader?.handle ?? item.uploader?.name ?? "Meno Arena"}
             </p>
             {item.tags?.length ? (
               <div className="mt-4 flex flex-wrap gap-1.5">
-                {item.tags.map(tag => <button key={tag} type="button" onClick={() => { onTag(tag); onClose(); }} className="rounded-md bg-white/10 px-2 py-1 font-mono text-[10px] text-white/70 transition-colors hover:bg-lime-300/15 hover:text-lime-300">#{tag}</button>)}
+                {item.tags.map(tag => <button key={tag} type="button" onClick={() => { onTag(tag); onClose(); }} className="rounded-md bg-white/10 px-2 py-1 text-xs text-white/70 transition-colors hover:bg-brand-300/15 hover:text-brand-300">#{tag}</button>)}
               </div>
             ) : null}
-            <div className="mt-auto flex flex-wrap items-center gap-4 border-t border-white/10 pt-5 font-mono text-xs text-white/60">
+            <div className="mt-auto flex flex-wrap items-center gap-4 border-t border-white/10 pt-5 text-xs text-white/70">
               <span className="inline-flex items-center gap-1.5"><Eye className="h-4 w-4" />{compact(item.views)} views</span>
               {item.durationSeconds ? <span className="inline-flex items-center gap-1.5"><Clock3 className="h-4 w-4" />{formatDuration(item.durationSeconds)}</span> : null}
-              <Button type="button" onClick={like} disabled={toggleLike.isPending} variant="outline" size="sm" className={cn("ml-auto border-white/15 bg-transparent text-white hover:bg-white/10", liked && "border-lime-300/60 text-lime-300")}>
+              <Button type="button" onClick={like} disabled={toggleLike.isPending} variant="outline" size="sm" className={cn("ml-auto border-white/15 bg-transparent text-white hover:bg-white/10", liked && "border-brand-300/60 text-brand-300")}>
                 <Heart className="h-4 w-4" fill={liked ? "currentColor" : "none"} /> {compact(item.likes)} {isAuthenticated ? (liked ? "Liked" : "Like") : "Sign in to like"}
               </Button>
             </div>
@@ -186,7 +177,7 @@ function UploadPanel() {
   };
 
   return (
-    <Panel eyebrow="Upload" title="Publish a clip" className="bg-[#0d110d]">
+    <Panel eyebrow="Upload" title="Publish a clip" className="bg-arena-panel">
       <form onSubmit={submit} className="space-y-4">
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5 sm:col-span-2"><Label htmlFor="media-file" className="text-white/70">Video or image (max 25 MB)</Label><Input id="media-file" ref={fileRef} type="file" accept="video/mp4,video/webm,image/*" onChange={event => void onFile(event.target.files?.[0])} className={cn(fieldClass, "file:text-white/70")} required /></div>
@@ -196,11 +187,11 @@ function UploadPanel() {
           <div className="space-y-1.5"><Label htmlFor="media-game" className="text-white/70">Game</Label><select id="media-game" value={game} onChange={event => setGame(event.target.value)} className={selectClass}><option value="">Not game specific</option>{GAMES.map(entry => <option key={entry.slug} value={entry.name}>{entry.name}</option>)}</select></div>
           <div className="space-y-1.5"><Label htmlFor="media-tags" className="text-white/70">Tags</Label><Input id="media-tags" value={tags} onChange={event => setTags(event.target.value)} placeholder="clutch, valorant" className={fieldClass} /></div>
           <div className="space-y-1.5"><Label htmlFor="media-duration" className="text-white/70">Duration (seconds)</Label><Input id="media-duration" type="number" min={0} max={86400} value={duration} onChange={event => setDuration(event.target.value)} placeholder="Auto-detected for video" className={fieldClass} /></div>
-          <div className="space-y-1.5"><Label htmlFor="media-clan" className="text-white/70">Publish as clan</Label><select id="media-clan" value={clanId} onChange={event => setClanId(event.target.value)} className={selectClass}><option value="">Personal upload</option>{(clans.data ?? []).map(clan => <option key={clan.id} value={String(clan.id)}>{clan.tag} · {clan.name}</option>)}</select></div>
+          <div className="space-y-1.5"><Label htmlFor="media-clan" className="text-white/70">Publish as clan</Label><select id="media-clan" value={clanId} onChange={event => setClanId(event.target.value)} className={selectClass}><option value="">Personal upload</option>{(clans.data ?? []).map(clan => <option key={clan.id} value={String(clan.id)}>{clan.tag}, {clan.name}</option>)}</select></div>
           <div className="space-y-1.5"><Label htmlFor="media-thumb" className="text-white/70">Thumbnail (optional)</Label><Input id="media-thumb" ref={thumbRef} type="file" accept="image/*" className={cn(fieldClass, "file:text-white/70")} /></div>
         </div>
         {(asset.error || thumb.error) && <ErrorNotice message={asset.error ?? thumb.error ?? "Upload failed"} />}
-        <Button type="submit" disabled={busy} className="w-full bg-lime-300 text-black hover:bg-lime-200 disabled:bg-white/10 disabled:text-white/35">
+        <Button type="submit" disabled={busy} className="w-full bg-brand-300 text-ink hover:bg-brand-200 disabled:bg-white/10 disabled:text-white/65">
           <Upload className="h-4 w-4" /> {asset.isUploading ? "Uploading asset…" : thumb.isUploading ? "Uploading thumbnail…" : create.isPending ? "Publishing…" : "Publish clip"}
         </Button>
       </form>
@@ -218,16 +209,16 @@ function MyUploads({ onOpen }: { onOpen: (media: MediaCardView) => void }) {
   return (
     <Panel eyebrow="Your library" title="My uploads">
       {mine.isLoading ? <SkeletonBlock className="h-24" /> : mine.error ? <ErrorNotice message={mine.error.message} /> : !mine.data?.length ? (
-        <p className="text-sm text-white/45">Nothing published yet. Your clips appear here after upload.</p>
+        <p className="text-sm text-white/70">Nothing published yet. Your clips appear here after upload.</p>
       ) : (
         <ul className="divide-y divide-white/10">
           {mine.data.map(item => (
             <li key={item.id} className="flex items-center gap-3 py-3">
               <button type="button" onClick={() => onOpen(item)} className="min-w-0 flex-1 text-left">
-                <p className="truncate text-sm font-semibold text-white hover:text-lime-300">{item.title}</p>
-                <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">{KIND_LABEL[item.kind]} · {compact(item.views)} views · {compact(item.likes)} likes{item.published ? "" : " · unpublished"}</p>
+                <p className="truncate text-sm font-semibold text-white hover:text-brand-300">{item.title}</p>
+                <p className="mt-0.5 text-xs text-white/70">{KIND_LABEL[item.kind]}, {compact(item.views)} views, {compact(item.likes)} likes{item.published ? "" : ", unpublished"}</p>
               </button>
-              <Button type="button" variant="outline" size="icon-sm" disabled={remove.isPending} onClick={() => { if (window.confirm(`Remove "${item.title}"? This cannot be undone.`)) remove.mutate({ mediaId: item.id }); }} className="border-white/15 bg-transparent text-white/60 hover:bg-red-400/10 hover:text-red-200" aria-label={`Remove ${item.title}`}><Trash2 className="h-3.5 w-3.5" /></Button>
+              <Button type="button" variant="outline" size="icon-sm" disabled={remove.isPending} onClick={() => { if (window.confirm(`Remove "${item.title}"? This cannot be undone.`)) remove.mutate({ mediaId: item.id }); }} className="border-white/15 bg-transparent text-white/70 hover:bg-red-400/10 hover:text-red-200" aria-label={`Remove ${item.title}`}><Trash2 className="h-3.5 w-3.5" /></Button>
             </li>
           ))}
         </ul>
@@ -268,25 +259,24 @@ export default function MediaPage() {
     <PublicLayout>
       <div className="page-shell py-12 md:py-16">
         <PageHeading
-          eyebrow="Media hub"
           title="Watch the room."
           description="Highlights, shorts, and reels from every title on the circuit. Uploaded by players and organisations, ranked by the community."
           action={isAuthenticated ? <a href="#upload" className="text-link inline-flex items-center gap-2 text-sm text-white/80">Upload a clip <Upload size={15} /></a> : { label: "Sign in to upload", href: "/login" }}
         />
 
-        <div className="mt-8 flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4 md:p-5">
+        <div className="mt-8 flex flex-col gap-4 rounded-3xl bg-arena-panel p-4 md:p-5">
           <div className="flex flex-wrap gap-2" aria-label="Filter by kind">
             <FilterChip active={kind === ""} onClick={() => setKind("")}>All</FilterChip>
             {MEDIA_KINDS.map(value => <FilterChip key={value} active={kind === value} onClick={() => setKind(value)}>{KIND_LABEL[value]}</FilterChip>)}
           </div>
           <div className="flex flex-wrap items-center gap-2" aria-label="Filter by game">
             <FilterChip active={game === ""} onClick={() => setGame("")}>Every game</FilterChip>
-            {GAMES.map(entry => <FilterChip key={entry.slug} active={game === entry.name} onClick={() => setGame(entry.name)}><span className="inline-flex items-center gap-1.5"><GameThumb game={entry.slug} /> {entry.shortName}</span></FilterChip>)}
+            {GAMES.map(entry => <FilterChip key={entry.slug} active={game === entry.name} onClick={() => setGame(entry.name)}>{entry.shortName}</FilterChip>)}
           </div>
           <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             <div className="relative">
               <Input value={tag} onChange={event => setTag(event.target.value)} placeholder="Filter by tag, e.g. clutch" aria-label="Filter by tag" className={cn(fieldClass, "pr-9")} />
-              {tag && <button type="button" onClick={() => setTag("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-white/40 hover:text-white" aria-label="Clear tag"><X className="h-4 w-4" /></button>}
+              {tag && <button type="button" onClick={() => setTag("")} className="absolute right-2 top-1/2 -translate-y-1/2 text-white/70 hover:text-white" aria-label="Clear tag"><X className="h-4 w-4" /></button>}
             </div>
             <div className="flex gap-2" aria-label="Sort">
               {(Object.keys(SORT_LABEL) as Sort[]).map(value => <FilterChip key={value} active={sort === value} onClick={() => setSort(value)}>{SORT_LABEL[value]}</FilterChip>)}
@@ -296,7 +286,7 @@ export default function MediaPage() {
 
         <div className="mt-8">
           {list.isLoading ? (
-            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{Array.from({ length: 10 }, (_, index) => <SkeletonBlock key={index} className="aspect-[9/16]" />)}</div>
+            <div className="grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">{Array.from({ length: 10 }, (_, index) => <SkeletonBlock key={index} className="aspect-[3/5]" />)}</div>
           ) : list.error ? (
             <ErrorNotice message={list.error.message} />
           ) : !items.length ? (
@@ -309,7 +299,7 @@ export default function MediaPage() {
         </div>
 
         <section id="upload" className="mt-16 scroll-mt-24">
-          <SectionTitle eyebrow="Contribute" title={isAuthenticated ? "Your clips" : "Post your own clips"} />
+          <SectionTitle title={isAuthenticated ? "Your clips" : "Post your own clips"} />
           <div className="mt-6">
             {loading ? <SkeletonBlock className="h-40" /> : isAuthenticated ? (
               <div className="grid gap-6 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]">
@@ -317,7 +307,7 @@ export default function MediaPage() {
                 <MyUploads onOpen={item => setActiveMedia(item)} />
               </div>
             ) : (
-              <EmptyState icon={Upload} title="Sign in to upload" description="Players and organisations can publish highlights, shorts, reels, memes, reactions, and promos up to 25 MB." action={<Button asChild className="bg-lime-300 text-black hover:bg-lime-200"><Link href="/login">Sign in</Link></Button>} />
+              <EmptyState icon={Upload} title="Sign in to upload" description="Players and organisations can publish highlights, shorts, reels, memes, reactions, and promos up to 25 MB." action={<Button asChild className="bg-brand-300 text-ink hover:bg-brand-200"><Link href="/login">Sign in</Link></Button>} />
             )}
           </div>
         </section>

@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Menu, X } from "lucide-react";
 import { AccountMenu, MobileAccountLinks } from "@/components/site/AccountMenu";
@@ -16,8 +16,8 @@ export const PUBLIC_NAV = [
 export function Logo() {
   return (
     <Link href="/" className="brand-mark" aria-label="Meno Arena home">
-      <img src="/logo.svg" alt="" width={28} height={28} className="h-7 w-7 rounded-md" />
-      <span className="brand-mark__type">MENO<span>ARENA</span></span>
+      <img src="/logo.svg" alt="" width={34} height={34} />
+      <span className="brand-mark__type">Meno Arena</span>
     </Link>
   );
 }
@@ -25,26 +25,34 @@ export function Logo() {
 export function SiteHeader({ actions }: { actions?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [location] = useLocation();
+  const close = () => setOpen(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => event.key === "Escape" && setOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   return (
     <header className="site-header">
       <div className="header-inner">
         <Logo />
-        <nav className={`main-nav ${open ? "main-nav--open" : ""}`} aria-label="Primary navigation">
+        <nav id="primary-nav" className="main-nav" data-open={open} aria-label="Primary navigation">
           {PUBLIC_NAV.map(item => (
-            <Link key={item.href} href={item.href} onClick={() => setOpen(false)} className={location.startsWith(item.href) ? "text-lime-300" : undefined}>
+            <Link key={item.href} href={item.href} onClick={close} aria-current={location.startsWith(item.href) ? "page" : undefined}>
               {item.label}
             </Link>
           ))}
           <div className="main-nav__account">
-            <MobileAccountLinks onNavigate={() => setOpen(false)} />
+            <MobileAccountLinks onNavigate={close} />
           </div>
         </nav>
         <div className="header-actions">
           {actions}
           <AccountMenu />
-          <button className="menu-button" aria-label={open ? "Close menu" : "Open menu"} onClick={() => setOpen(value => !value)}>
-            {open ? <X size={20} /> : <Menu size={20} />}
+          <button type="button" className="menu-button" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} aria-controls="primary-nav" onClick={() => setOpen(value => !value)}>
+            {open ? <X size={24} /> : <Menu size={24} />}
           </button>
         </div>
       </div>
@@ -57,15 +65,15 @@ export function SiteFooter() {
     <footer className="site-footer">
       <div className="page-shell site-footer__inner">
         <Logo />
-        <span>Competition, organized.</span>
+        <span className="footer-copy">© {new Date().getFullYear()}</span>
         <div className="footer-links">
           <Link href="/tournaments">Tournaments</Link>
           <Link href="/clans">Clans</Link>
+          <Link href="/arena">Community</Link>
           <Link href="/sponsors">Sponsors</Link>
           <Link href="/store">Store</Link>
           <a href="mailto:hello@menoarena.gg">Contact</a>
         </div>
-        <span className="footer-copy">© {new Date().getFullYear()} Meno Arena</span>
       </div>
     </footer>
   );
@@ -77,9 +85,9 @@ export function SiteFooter() {
  */
 export default function PublicLayout({ children, className = "" }: { children: ReactNode; className?: string }) {
   return (
-    <div className="app-shell min-h-screen bg-[#0b0d0e] text-[#e9ebe6]">
+    <div className="app-shell">
       <SiteHeader />
-      <main className={`pt-[76px] ${className}`}>{children}</main>
+      <main className={`page-enter pt-[var(--header-h)] ${className}`}>{children}</main>
       <SiteFooter />
     </div>
   );

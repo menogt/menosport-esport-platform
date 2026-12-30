@@ -1,6 +1,6 @@
-import { useMemo, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "wouter";
-import { Check, ChevronDown, Circle, Radio, Trophy, AlertTriangle, Clock3 } from "lucide-react";
+import { ChevronDown, Trophy } from "lucide-react";
 import type { BracketKind, MatchStatus, TournamentFormat } from "@shared/arena";
 import { ClanTagBadge } from "@/components/ClanTagBadge";
 import { cn } from "@/lib/utils";
@@ -21,9 +21,13 @@ export type BracketMatchView = {
   scheduledAt: Date | string | null;
   roundLabel?: string;
   bestOf?: number;
+  nextMatchId?: number | null;
+  nextMatchSlot?: string | null;
 };
 
 type Column = { key: string; label: string; matches: BracketMatchView[] };
+type Section = { title: string; columns: Column[] };
+type Trace = { teamId: number | null; onTrace: (teamId: number | null) => void };
 
 function groupRounds(matches: BracketMatchView[], bracket: BracketKind, fallbackLabel: (round: number, total: number) => string): Column[] {
   const subset = matches.filter(match => match.bracket === bracket);
@@ -44,13 +48,16 @@ const eliminationLabel = (round: number, total: number) => {
 
 /**
  * Multi-format bracket renderer.
- * - single_elimination: one column per round, connectors implied by spacing.
- * - double_elimination: winners rows, losers rows, grand final.
- * - round_robin / swiss: rounds rendered as stacked lists (standings live in StandingsTable).
+ * - elimination formats: one column per round, wired together. The winner's wire
+ *   is gold, and pointing at a team lights its whole run.
+ * - round_robin / swiss: rounds rendered as lists (standings live in StandingsTable).
  * Mobile: rounds collapse into an accordion so nothing needs horizontal scrolling.
  */
 export default function BracketView({ matches, format, highlightTeamId, linkMatches = true }: { matches: BracketMatchView[]; format: TournamentFormat; highlightTeamId?: number | null; linkMatches?: boolean }) {
-  const sections = useMemo(() => {
+  const [tracedTeam, setTracedTeam] = useState<number | null>(null);
+  const trace: Trace = { teamId: tracedTeam, onTrace: setTracedTeam };
+
+  const sections = useMemo<Section[]>(() => {
     if (!matches.length) return [];
     if (format === "double_elimination") {
       return [
@@ -66,11 +73,11 @@ export default function BracketView({ matches, format, highlightTeamId, linkMatc
 
   if (!matches.length) {
     return (
-      <div className="grid min-h-[320px] place-items-center rounded-2xl border border-dashed border-white/10 bg-white/[0.02] p-8 text-center">
+      <div className="grid min-h-[320px] place-items-center rounded-2xl border border-dashed border-white/25 p-8 text-center">
         <div>
-          <Trophy className="mx-auto h-8 w-8 text-white/20" />
-          <p className="mt-4 text-sm font-semibold text-white/65">The bracket is waiting for its first match.</p>
-          <p className="mt-2 max-w-sm text-xs leading-5 text-white/35">Once the organizer publishes the draw, every round and advancement will appear here and update live.</p>
+          <Trophy className="mx-auto h-8 w-8 text-white/70" />
+          <p className="mt-4 text-base font-semibold text-white">The draw has not been published yet</p>
+          <p className="mt-2 max-w-sm text-sm leading-6 text-white/70">Once the organizer publishes it, every round appears here and updates as results are confirmed.</p>
         </div>
       </div>
     );
@@ -79,27 +86,24 @@ export default function BracketView({ matches, format, highlightTeamId, linkMatc
   const listMode = format === "round_robin" || format === "swiss";
 
   return (
-    <div className="space-y-10">
+    <div className="space-y-12">
       {sections.map(section => (
         <div key={section.title}>
-          {sections.length > 1 && <p className="mb-4 font-mono text-[10px] font-bold uppercase tracking-[0.22em] text-white/40">{section.title}</p>}
-          {/* Desktop: columns */}
-          <div className={cn("hidden md:block", !listMode && "overflow-x-auto pb-3")}>
-            <div className={cn(listMode ? "grid gap-4 md:grid-cols-2 xl:grid-cols-3" : "flex items-stretch gap-4", !listMode && `min-w-[${Math.max(section.columns.length * 250, 500)}px]`)}>
-              {section.columns.map((column, columnIndex) => (
-                <div key={column.key} className={cn("flex flex-col", !listMode && "min-w-[236px] flex-1")}>
-                  <div className="mb-3 flex items-center justify-between px-1">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/35">{column.label}</p>
-                    <span className="text-[10px] text-white/20">{String(columnIndex + 1).padStart(2, "0")}</span>
+          {sections.length > 1 && <h3 className="mb-5 text-2xl font-bold text-white">{section.title}</h3>}
+          <div className="hidden md:block">
+            {listMode ? (
+              <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+                {section.columns.map(column => (
+                  <div key={column.key}>
+                    <p className="mb-3 text-sm font-medium text-white/70">{column.label}</p>
+                    <div className="space-y-3">{column.matches.map(match => <MatchCardCompact key={match.id} match={match} highlightTeamId={highlightTeamId} link={linkMatches} trace={trace} />)}</div>
                   </div>
-                  <div className={cn("flex flex-1 flex-col gap-3", !listMode && "justify-around")}>
-                    {column.matches.map(match => <MatchCardCompact key={match.id} match={match} highlightTeamId={highlightTeamId} link={linkMatches} />)}
-                  </div>
-                </div>
-              ))}
-            </div>
+                ))}
+              </div>
+            ) : (
+              <WiredRounds section={section} highlightTeamId={highlightTeamId} link={linkMatches} trace={trace} />
+            )}
           </div>
-          {/* Mobile: accordion */}
           <div className="space-y-2 md:hidden">
             {section.columns.map((column, index) => <MobileRound key={column.key} column={column} defaultOpen={index === section.columns.length - 1 || column.matches.some(match => match.status === "live")} highlightTeamId={highlightTeamId} link={linkMatches} />)}
           </div>
@@ -109,67 +113,140 @@ export default function BracketView({ matches, format, highlightTeamId, linkMatc
   );
 }
 
+type Wire = { key: string; d: string; round: number; winnerId: number | null };
+
+/** Rounds laid out in columns, with a wire from every match to the slot its winner takes. */
+function WiredRounds({ section, highlightTeamId, link, trace }: { section: Section; highlightTeamId?: number | null; link: boolean; trace: Trace }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [wires, setWires] = useState<Wire[]>([]);
+
+  useLayoutEffect(() => {
+    const root = ref.current;
+    if (!root) return;
+    const measure = () => {
+      const origin = root.getBoundingClientRect();
+      const next: Wire[] = [];
+      section.columns.forEach((column, columnIndex) => {
+        for (const match of column.matches) {
+          if (!match.nextMatchId) continue;
+          const from = root.querySelector(`[data-match="${match.id}"]`)?.getBoundingClientRect();
+          const to = root.querySelector(`[data-match="${match.nextMatchId}"] [data-slot-side="${match.nextMatchSlot === "away" ? "away" : "home"}"]`)?.getBoundingClientRect();
+          if (!from || !to) continue;
+          const x1 = from.right - origin.left;
+          const y1 = from.top + from.height / 2 - origin.top;
+          const x2 = to.left - origin.left - 8;
+          const y2 = to.top + to.height / 2 - origin.top;
+          const mid = Math.round((x1 + x2) / 2);
+          next.push({ key: `${match.id}-${match.nextMatchId}`, d: `M${x1} ${y1}H${mid}V${y2}H${x2}`, round: columnIndex, winnerId: match.status === "completed" ? match.winnerTeamId : null });
+        }
+      });
+      setWires(next);
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [section]);
+
+  return (
+    <div className="overflow-x-auto pb-3">
+      <div ref={ref} className="relative flex w-max min-w-full items-stretch gap-16">
+        <svg className="bracket-wires" data-tracing={trace.teamId != null} aria-hidden="true">
+          {[...wires].sort((a, b) => Number(a.winnerId != null) - Number(b.winnerId != null)).map(wire => (
+            <path key={wire.key} d={wire.d} data-won={wire.winnerId != null} data-traced={trace.teamId != null && wire.winnerId === trace.teamId} style={{ "--round": wire.round } as CSSProperties} />
+          ))}
+        </svg>
+        {section.columns.map(column => (
+          <div key={column.key} className="flex min-w-[272px] max-w-[560px] flex-1 flex-col">
+            <p className="mb-3 text-sm font-medium text-white/70">{column.label}</p>
+            <div className="flex flex-1 flex-col justify-around gap-5">
+              {column.matches.map(match => <MatchCardCompact key={match.id} match={match} highlightTeamId={highlightTeamId} link={link} trace={trace} />)}
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function MobileRound({ column, defaultOpen, highlightTeamId, link }: { column: Column; defaultOpen: boolean; highlightTeamId?: number | null; link: boolean }) {
   const [open, setOpen] = useState(defaultOpen);
   return (
-    <div className="rounded-2xl border border-white/[0.08] bg-white/[0.02]">
-      <button type="button" onClick={() => setOpen(value => !value)} className="flex w-full items-center justify-between px-4 py-3 text-left">
-        <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-white/50">{column.label}</span>
-        <span className="flex items-center gap-2 text-[10px] text-white/30">{column.matches.length} matches <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} /></span>
+    <div className="rounded-2xl bg-arena-bg">
+      <button type="button" aria-expanded={open} onClick={() => setOpen(value => !value)} className="flex min-h-12 w-full items-center justify-between px-4 text-left">
+        <span className="text-base font-semibold text-white">{column.label}</span>
+        <span className="flex items-center gap-2 text-sm text-white/70">{column.matches.length} {column.matches.length === 1 ? "match" : "matches"} <ChevronDown className={cn("h-4 w-4 transition-transform", open && "rotate-180")} /></span>
       </button>
-      {open && <div className="space-y-2 px-3 pb-3">{column.matches.map(match => <MatchCardCompact key={match.id} match={match} highlightTeamId={highlightTeamId} link={link} />)}</div>}
+      {open && <div className="space-y-3 px-3 pb-3">{column.matches.map(match => <MatchCardCompact key={match.id} match={match} highlightTeamId={highlightTeamId} link={link} />)}</div>}
     </div>
   );
 }
 
 function statusMeta(match: BracketMatchView) {
   switch (match.status) {
-    case "live": return { icon: <Radio className="h-3 w-3 animate-pulse" />, label: "LIVE · NOW", tone: "text-lime-300" };
-    case "completed": return { icon: <Check className="h-3 w-3" />, label: "FINAL", tone: "text-white/45" };
-    case "waiting": return { icon: <Clock3 className="h-3 w-3" />, label: "AWAITING RESULT", tone: "text-amber-200" };
-    case "disputed": return { icon: <AlertTriangle className="h-3 w-3" />, label: "DISPUTED", tone: "text-red-300" };
-    default: return { icon: <Circle className="h-3 w-3" />, label: match.scheduledAt ? new Date(match.scheduledAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "SCHEDULED", tone: "text-white/35" };
+    case "live": return { label: "Live", tone: "live-tag" };
+    case "completed": return { label: "Final score", tone: "text-white/70" };
+    case "waiting": return { label: "Waiting for result", tone: "text-orange-300" };
+    case "disputed": return { label: "Disputed", tone: "text-red-300" };
+    default: return { label: match.scheduledAt ? new Date(match.scheduledAt).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "Not scheduled", tone: "text-white/70" };
   }
 }
 
-export function MatchCardCompact({ match, highlightTeamId, link = true }: { match: BracketMatchView; highlightTeamId?: number | null; link?: boolean }) {
+export function MatchCardCompact({ match, highlightTeamId, link = true, trace }: { match: BracketMatchView; highlightTeamId?: number | null; link?: boolean; trace?: Trace }) {
   const meta = statusMeta(match);
+  const played = match.status !== "upcoming";
+  const row = (side: "home" | "away") => {
+    const team = side === "home" ? match.homeTeam : match.awayTeam;
+    return (
+      <TeamRow
+        side={side}
+        team={team}
+        score={played ? (side === "home" ? match.homeScore : match.awayScore) : null}
+        winner={match.status === "completed" && match.winnerTeamId !== null && match.winnerTeamId === team?.id}
+        lost={match.status === "completed" && match.winnerTeamId !== null && match.winnerTeamId !== team?.id}
+        highlighted={highlightTeamId != null && highlightTeamId === team?.id}
+        trace={trace}
+      />
+    );
+  };
   const body = (
-    <div className={cn("rounded-2xl border bg-white/[0.035] p-2.5 transition-colors hover:border-lime-300/30", match.status === "live" ? "border-lime-300/50 shadow-[0_0_28px_rgba(190,242,100,0.08)]" : match.status === "disputed" ? "border-red-400/40" : "border-white/[0.08]")}>
-      <div className="mb-2 flex items-center justify-between px-1 text-[9px] font-bold uppercase tracking-[0.16em] text-white/35">
-        <span className={cn("flex items-center gap-1.5", meta.tone)}>{meta.icon}{meta.label}</span>
-        <span>#{match.id}{match.bestOf && match.bestOf > 1 ? ` · BO${match.bestOf}` : ""}</span>
+    <div data-match={match.id} className={cn("relative rounded-2xl bg-arena-lift p-2 transition-colors", link && "hover:brightness-110", match.status === "live" && "outline-2 outline-live", match.status === "disputed" && "outline-2 outline-red-300")}>
+      <div className="flex items-center justify-between px-2 pb-1.5 pt-0.5 text-xs">
+        <span className={cn("font-medium", meta.tone, "text-xs")}>{meta.label}</span>
+        <span className="text-white/70">{match.bestOf && match.bestOf > 1 ? `Best of ${match.bestOf}` : `Match ${match.id}`}</span>
       </div>
-      <TeamRow team={match.homeTeam} score={match.homeScore} winner={match.status === "completed" && match.winnerTeamId !== null && match.winnerTeamId === match.homeTeam?.id} highlighted={highlightTeamId != null && highlightTeamId === match.homeTeam?.id} />
-      <TeamRow team={match.awayTeam} score={match.awayScore} winner={match.status === "completed" && match.winnerTeamId !== null && match.winnerTeamId === match.awayTeam?.id} highlighted={highlightTeamId != null && highlightTeamId === match.awayTeam?.id} />
+      {row("home")}
+      {row("away")}
     </div>
   );
-  return link ? <Link href={`/matches/${match.id}`} className="block">{body}</Link> : body;
+  return link ? <Link href={`/matches/${match.id}`} className="block rounded-2xl">{body}</Link> : body;
 }
 
-function TeamRow({ team, score, winner, highlighted }: { team: BracketTeamView; score: number; winner: boolean; highlighted: boolean }) {
+function TeamRow({ side, team, score, winner, lost, highlighted, trace }: { side: "home" | "away"; team: BracketTeamView; score: number | null; winner: boolean; lost: boolean; highlighted: boolean; trace?: Trace }) {
+  const traced = trace?.teamId != null && trace.teamId === team?.id;
   return (
-    <div className={cn("flex items-center gap-2 rounded-xl px-2 py-2", winner && "bg-white/[0.05]", highlighted && "ring-1 ring-lime-300/40")}>
-      <span className={cn("grid h-6 w-6 shrink-0 place-items-center overflow-hidden rounded-lg text-[9px] font-black", winner ? "bg-lime-300 text-black" : "bg-white/10 text-white/50")}>
-        {team?.logoUrl ? <img src={team.logoUrl} alt="" className="h-full w-full object-cover" /> : (team?.tag ?? "—").slice(0, 2)}
+    <div
+      data-slot-side={side}
+      onPointerEnter={() => trace?.onTrace(team?.id ?? null)}
+      onPointerLeave={() => trace?.onTrace(null)}
+      className={cn("flex min-h-10 items-center gap-2 rounded-md px-2 transition-colors", highlighted && "outline-1 -outline-offset-1 outline-brand-300", traced && "bg-arena-bg")}
+    >
+      {team?.logoUrl && <img src={team.logoUrl} alt="" className="h-6 w-6 shrink-0 rounded object-cover" />}
+      <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 text-sm", team ? (lost ? "text-white/70" : "font-semibold text-white") : "text-white/70")}>
+        <span className="truncate">{team?.name ?? "To be decided"}</span>
+        {team?.clan && <ClanTagBadge clan={team.clan} link={false} />}
       </span>
-      <span className={cn("flex min-w-0 flex-1 items-center gap-1.5 text-xs font-semibold", team ? "text-white/80" : "text-white/25")}>
-        <span className="truncate">{team?.name ?? "TBD"}</span>
-        {team?.clan && <ClanTagBadge clan={team.clan} link={false} className="px-1 py-0 text-[8px]" />}
-      </span>
-      <span className={cn("font-mono text-xs font-bold", winner ? "text-lime-300" : "text-white/35")}>{team ? score : "–"}</span>
+      {team && score != null && <span className={cn("grid h-7 min-w-7 place-items-center rounded font-display text-xl font-bold leading-none", winner ? "bg-brand-300 text-ink" : "text-white/80")}>{score}</span>}
     </div>
   );
 }
 
 export function BracketLegend() {
   return (
-    <div className="flex flex-wrap items-center gap-4 text-[10px] font-semibold uppercase tracking-[0.14em] text-white/35">
-      <span className="flex items-center gap-2 text-lime-300"><Radio className="h-3 w-3" /> Live now</span>
-      <span className="flex items-center gap-2"><Check className="h-3 w-3" /> Completed</span>
-      <span className="flex items-center gap-2"><Clock3 className="h-3 w-3" /> Awaiting result</span>
-      <span className="flex items-center gap-2 text-red-300"><AlertTriangle className="h-3 w-3" /> Disputed</span>
-      <span className="flex items-center gap-2"><Circle className="h-3 w-3" /> Scheduled</span>
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-white/70">
+      <span className="flex items-center gap-2"><i className="h-1 w-6 bg-brand-300" /> Winner's path</span>
+      <span className="live-tag">Live</span>
+      <span className="hidden md:inline">Point at a team to follow its run</span>
     </div>
   );
 }

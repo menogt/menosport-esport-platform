@@ -10,10 +10,10 @@ export function ClanTagBadge({ clan, className, link = true }: { clan: ClanLike;
   const body = (
     <span
       title={clan.name ?? clan.tag}
-      className={cn("inline-flex items-center gap-1 rounded-md border border-lime-300/25 bg-lime-300/[0.08] px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-lime-200", className)}
+      className={cn("inline-flex items-center gap-1 rounded-md border border-brand-300/25 bg-brand-300/[0.08] px-1.5 py-0.5 text-xs font-bold text-brand-200", className)}
     >
       {clan.tag}
-      {clan.verified && <BadgeCheck className="h-3 w-3 text-lime-300" aria-label="Verified organisation" />}
+      {clan.verified && <BadgeCheck className="h-3 w-3 text-brand-300" aria-label="Verified organisation" />}
     </span>
   );
   return link && clan.id ? <Link href={`/clans/${clan.id}`} className="inline-flex">{body}</Link> : body;

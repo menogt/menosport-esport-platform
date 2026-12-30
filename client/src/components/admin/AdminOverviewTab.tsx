@@ -7,7 +7,7 @@ import { trpc } from "@/lib/trpc";
 import { AdminSection, AdminTable, BarSeries, formatDateTime } from "./AdminPrimitives";
 
 const DIRECTION_ICON = { up: ArrowUpRight, down: ArrowDownRight, flat: Minus } as const;
-const DIRECTION_TONE = { up: "text-lime-300", down: "text-red-300", flat: "text-white/40" } as const;
+const DIRECTION_TONE = { up: "text-brand-300", down: "text-red-300", flat: "text-white/70" } as const;
 
 export function AdminOverviewTab() {
   const overview = trpc.admin.overview.useQuery();
@@ -43,12 +43,12 @@ export function AdminOverviewTab() {
                 const Icon = DIRECTION_ICON[metric.direction];
                 return (
                   <div key={metric.key} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                    <p className="font-mono text-[9px] uppercase tracking-[0.2em] text-white/40">{metric.label}</p>
+                    <p className="text-xs text-white/70">{metric.label}</p>
                     <div className="mt-2 flex items-baseline gap-2">
-                      <p className="font-display text-2xl font-semibold tracking-[-0.04em] text-white">{metric.value}</p>
-                      {metric.delta && <span className={`inline-flex items-center gap-0.5 font-mono text-[11px] ${DIRECTION_TONE[metric.direction]}`}><Icon className="h-3 w-3" />{metric.delta}</span>}
+                      <p className="font-display text-2xl font-semibold text-white">{metric.value}</p>
+                      {metric.delta && <span className={`inline-flex items-center gap-0.5 text-xs ${DIRECTION_TONE[metric.direction]}`}><Icon className="h-3 w-3" />{metric.delta}</span>}
                     </div>
-                    <p className="mt-1 text-[11px] text-white/40">{metric.detail}</p>
+                    <p className="mt-1 text-xs text-white/70">{metric.detail}</p>
                   </div>
                 );
               })}
@@ -58,7 +58,7 @@ export function AdminOverviewTab() {
               <BarSeries title="Matches completed per day" points={analytics.data.series.matchesPerDay} />
               <BarSeries title="Revenue per day" points={analytics.data.series.revenuePerDay} format={cents => formatCents(cents)} />
             </div>
-            <div className="flex flex-wrap gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-white/45">
+            <div className="flex flex-wrap gap-2 text-xs text-white/70">
               {Object.entries(analytics.data.totals.tournamentsByStatus).map(([status, total]) => <span key={status} className="rounded-full border border-white/10 px-3 py-1">{status.replace(/_/g, " ")}: <span className="text-white">{total}</span></span>)}
             </div>
           </div>
@@ -70,7 +70,7 @@ export function AdminOverviewTab() {
           <AdminTable columns={["Tournament", "Team", "Status", "Registered by", "When"]} loading={overview.isLoading} error={overview.error?.message} empty={!overview.data?.latestRegistrations.length} minWidth={640}>
             {overview.data?.latestRegistrations.map(reg => (
               <tr key={reg.id}>
-                <td>{reg.tournament ? <Link href={`/tournaments/${reg.tournament.id}`} className="text-white hover:text-lime-300">{reg.tournament.name}</Link> : `#${reg.tournamentId}`}</td>
+                <td>{reg.tournament ? <Link href={`/tournaments/${reg.tournament.id}`} className="text-white hover:text-brand-300">{reg.tournament.name}</Link> : `#${reg.tournamentId}`}</td>
                 <td>{reg.team ? `${reg.team.tag} ${reg.team.name}` : `#${reg.teamId}`}</td>
                 <td><StatusPill status={reg.status} /></td>
                 <td>{reg.registeredByUser.name}</td>
@@ -85,7 +85,7 @@ export function AdminOverviewTab() {
               <tr key={payment.id}>
                 <td>{payment.user.name}</td>
                 <td>{payment.kind === "order" ? payment.orderRef ?? "Order" : payment.tournament?.name ?? "Entry fee"}</td>
-                <td className="font-mono">{formatCents(Number(payment.amountCents ?? 0), payment.currency ?? "USD")}</td>
+                <td className="">{formatCents(Number(payment.amountCents ?? 0), payment.currency ?? "USD")}</td>
                 <td><StatusPill status={payment.status} /></td>
                 <td className="whitespace-nowrap">{formatDateTime(payment.createdAt)}</td>
               </tr>
@@ -98,7 +98,7 @@ export function AdminOverviewTab() {
         <AdminTable columns={["Match", "Tournament", "Opened by", "Status", "When"]} loading={overview.isLoading} error={overview.error?.message} empty={!overview.data?.latestDisputes.length} minWidth={640}>
           {(overview.data?.latestDisputes ?? []).map(dispute => (
             <tr key={dispute.id}>
-              <td>{dispute.match ? <Link href={`/matches/${dispute.match.id}`} className="text-white hover:text-lime-300">{dispute.match.homeTeam?.name ?? "TBD"} vs {dispute.match.awayTeam?.name ?? "TBD"}</Link> : `#${dispute.matchId}`}</td>
+              <td>{dispute.match ? <Link href={`/matches/${dispute.match.id}`} className="text-white hover:text-brand-300">{dispute.match.homeTeam?.name ?? "TBD"} vs {dispute.match.awayTeam?.name ?? "TBD"}</Link> : `#${dispute.matchId}`}</td>
               <td>{dispute.match?.tournament?.name ?? "—"}</td>
               <td>{dispute.openedByUser.name}</td>
               <td><StatusPill status={dispute.status} /></td>

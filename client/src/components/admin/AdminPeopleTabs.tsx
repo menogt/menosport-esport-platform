@@ -35,17 +35,17 @@ export function AdminUsersTab() {
       <AdminTable columns={["User", "Email", "Role", "Profile", "Joined", "Last sign-in", ""]} loading={users.isLoading} error={users.error?.message} empty={!users.data?.items.length} minWidth={900}>
         {users.data?.items.map(item => (
           <tr key={item.id}>
-            <td><div className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06] font-mono text-[10px] font-bold text-white/70">{item.avatarUrl ? <img src={item.avatarUrl} alt="" className="h-full w-full object-cover" /> : (item.name ?? item.handle ?? "?").slice(0, 2).toUpperCase()}</span><div><p className="text-white">{item.name ?? item.handle ?? `User #${item.id}`}</p><IdChip>#{item.id}</IdChip></div></div></td>
+            <td><div className="flex items-center gap-3"><span className="grid h-8 w-8 shrink-0 place-items-center overflow-hidden rounded-lg bg-white/[0.06] text-xs font-bold text-white/70">{item.avatarUrl ? <img src={item.avatarUrl} alt="" className="h-full w-full object-cover" /> : (item.name ?? item.handle ?? "?").slice(0, 2).toUpperCase()}</span><div><p className="text-white">{item.name ?? item.handle ?? `User #${item.id}`}</p><IdChip>#{item.id}</IdChip></div></div></td>
             <td>{item.email ?? "—"}</td>
             <td><SelectField value={item.role} onChange={next => setUserRole.mutate({ userId: item.id, role: next as UserRole })} options={USER_ROLES} className="h-8 w-36" /></td>
-            <td>{item.handle ? <span className="font-mono text-xs">{item.handle}</span> : <span className="text-white/30">no profile</span>}{item.region ? <span className="ml-2 font-mono text-[10px] uppercase text-white/40">{item.region}</span> : null}</td>
+            <td>{item.handle ? <span className="text-xs">{item.handle}</span> : <span className="text-white/65">no profile</span>}{item.region ? <span className="ml-2 text-xs text-white/70">{item.region}</span> : null}</td>
             <td className="whitespace-nowrap">{formatDateTime(item.createdAt)}</td>
             <td className="whitespace-nowrap">{formatDateTime(item.lastSignedIn)}</td>
             <td className="text-right"><Button size="sm" variant="outline" disabled={item.id === me?.id} onClick={() => setRemoveTarget({ id: item.id, label: item.name ?? item.email ?? `#${item.id}` })} className={dangerButton}><Trash2 className="h-3.5 w-3.5" /></Button></td>
           </tr>
         ))}
       </AdminTable>
-      {users.data?.nextCursor && <p className="text-xs text-white/40">Showing the first {users.data.items.length} accounts. Narrow the search to find older accounts.</p>}
+      {users.data?.nextCursor && <p className="text-xs text-white/70">Showing the first {users.data.items.length} accounts. Narrow the search to find older accounts.</p>}
       <ConfirmDialog open={Boolean(removeTarget)} onOpenChange={open => !open && setRemoveTarget(null)} title="Remove this account?" description={`${removeTarget?.label ?? "This user"} will be deleted permanently. Accounts that still own a team or clan are rejected by the server.`} confirmLabel="Remove user" destructive pending={remove.isPending} onConfirm={() => removeTarget && remove.mutate({ userId: removeTarget.id })} />
     </AdminSection>
   );
@@ -72,11 +72,11 @@ export function AdminTeamsTab() {
       <AdminTable columns={["Team", "Game", "Region", "Record", "Owner", "Created", ""]} loading={teams.isLoading} error={teams.error?.message} empty={!teams.data?.length} minWidth={860}>
         {(teams.data ?? []).map(team => (
           <tr key={team.id}>
-            <td><Link href={`/teams/${team.id}`} className="text-white hover:text-lime-300"><span className="font-mono text-xs text-white/50">{team.tag}</span> {team.name}</Link> <IdChip>#{team.id}</IdChip></td>
+            <td><Link href={`/teams/${team.id}`} className="text-white hover:text-brand-300"><span className="text-xs text-white/70">{team.tag}</span> {team.name}</Link> <IdChip>#{team.id}</IdChip></td>
             <td><span className="inline-flex items-center gap-2"><GameThumb game={team.game} />{team.game}</span></td>
             <td>{team.region ?? "—"}</td>
-            <td className="font-mono">{team.wins ?? 0}–{team.losses ?? 0}</td>
-            <td>{team.owner.name}{team.owner.email && <span className="block text-[11px] text-white/35">{team.owner.email}</span>}</td>
+            <td className="">{team.wins ?? 0}–{team.losses ?? 0}</td>
+            <td>{team.owner.name}{team.owner.email && <span className="block text-xs text-white/65">{team.owner.email}</span>}</td>
             <td className="whitespace-nowrap">{formatDateTime(team.createdAt)}</td>
             <td className="text-right"><Button size="sm" variant="outline" onClick={() => setRemoveTarget({ id: team.id, label: team.name })} className={dangerButton}><Trash2 className="h-3.5 w-3.5" /></Button></td>
           </tr>
@@ -109,10 +109,10 @@ export function AdminClansTab() {
       <AdminTable columns={["Clan", "Region", "Owner", "Verified", "Created", ""]} loading={clans.isLoading} error={clans.error?.message} empty={!clans.data?.length} minWidth={820}>
         {(clans.data ?? []).map(clan => (
           <tr key={clan.id}>
-            <td><Link href={`/clans/${clan.id}`} className="inline-flex items-center gap-2 text-white hover:text-lime-300">{clan.name}<ClanTagBadge clan={{ tag: clan.tag, verified: Boolean(clan.verified) }} link={false} /></Link> <IdChip>#{clan.id}</IdChip></td>
+            <td><Link href={`/clans/${clan.id}`} className="inline-flex items-center gap-2 text-white hover:text-brand-300">{clan.name}<ClanTagBadge clan={{ tag: clan.tag, verified: Boolean(clan.verified) }} link={false} /></Link> <IdChip>#{clan.id}</IdChip></td>
             <td>{clan.region ?? "—"}</td>
-            <td>{clan.owner.name}{clan.owner.email && <span className="block text-[11px] text-white/35">{clan.owner.email}</span>}</td>
-            <td><Button size="sm" variant="outline" disabled={setVerifiedMutation.isPending} onClick={() => setVerifiedMutation.mutate({ clanId: clan.id, verified: !clan.verified })} className={clan.verified ? "border-lime-300/40 bg-lime-300/10 text-lime-200 hover:bg-lime-300/20" : ghostButton}><BadgeCheck className="mr-1.5 h-3.5 w-3.5" />{clan.verified ? "Verified" : "Verify"}</Button></td>
+            <td>{clan.owner.name}{clan.owner.email && <span className="block text-xs text-white/65">{clan.owner.email}</span>}</td>
+            <td><Button size="sm" variant="outline" disabled={setVerifiedMutation.isPending} onClick={() => setVerifiedMutation.mutate({ clanId: clan.id, verified: !clan.verified })} className={clan.verified ? "border-brand-300/40 bg-brand-300/10 text-brand-200 hover:bg-brand-300/20" : ghostButton}><BadgeCheck className="mr-1.5 h-3.5 w-3.5" />{clan.verified ? "Verified" : "Verify"}</Button></td>
             <td className="whitespace-nowrap">{formatDateTime(clan.createdAt)}</td>
             <td className="text-right"><Button size="sm" variant="outline" onClick={() => setRemoveTarget({ id: clan.id, label: clan.name })} className={dangerButton}><Trash2 className="h-3.5 w-3.5" /></Button></td>
           </tr>

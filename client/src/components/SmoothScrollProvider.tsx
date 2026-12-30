@@ -5,62 +5,46 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
 
 gsap.registerPlugin(ScrollTrigger);
 
+let active: Lenis | null = null;
+
+/** Jumps to the top and cancels any wheel momentum, which would otherwise carry on into the next page. */
+export function resetScroll() {
+  if (active) active.scrollTo(0, { immediate: true, force: true });
+  else window.scrollTo(0, 0);
+}
+
+/** Eased wheel scrolling, kept in step with GSAP ScrollTrigger. Off when the visitor prefers reduced motion. */
 export default function SmoothScrollProvider({ children }: PropsWithChildren) {
   useEffect(() => {
-    const root = document.documentElement;
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    if (mediaQuery.matches) {
-      root.style.setProperty("--scroll-progress", "0");
-      root.style.setProperty("--scroll-velocity", "0");
-      root.dataset.motion = "reduced";
-      return;
-    }
-
-    root.dataset.motion = "full";
-    const lenis = new Lenis({
-      autoRaf: false,
-      smoothWheel: true,
-      syncTouch: false,
-      lerp: 0.085,
-      wheelMultiplier: 0.92,
-    });
-
-    let frameId = 0;
-    let velocity = 0;
-    const handleScroll = ({ progress, velocity: nextVelocity, direction }: { progress: number; velocity: number; direction: number }) => {
-      velocity = Math.max(-1.8, Math.min(1.8, nextVelocity / 900));
-      root.style.setProperty("--scroll-progress", progress.toFixed(4));
-      root.style.setProperty("--scroll-velocity", velocity.toFixed(4));
-      root.style.setProperty("--scroll-direction", String(direction));
-      ScrollTrigger.update();
-    };
-
+    const lenis = new Lenis({ autoRaf: false, smoothWheel: true, syncTouch: false, lerp: 0.12 });
+    active = lenis;
+    const handleScroll = () => ScrollTrigger.update();
     lenis.on("scroll", handleScroll);
 
+    let frameId = 0;
     const raf = (time: number) => {
       lenis.raf(time);
-      velocity *= 0.92;
-      root.style.setProperty("--scroll-velocity", velocity.toFixed(4));
       frameId = window.requestAnimationFrame(raf);
     };
-
     frameId = window.requestAnimationFrame(raf);
-    const refreshScrollTrigger = () => ScrollTrigger.refresh();
-    window.addEventListener("load", refreshScrollTrigger, { once: true });
-    document.fonts?.ready.then(refreshScrollTrigger).catch(() => undefined);
-    window.setTimeout(refreshScrollTrigger, 120);
+
+    // Data arriving after first paint changes the page height, so trigger positions are re-measured.
+    let pending = 0;
+    const observer = new ResizeObserver(() => {
+      window.clearTimeout(pending);
+      pending = window.setTimeout(() => ScrollTrigger.refresh(), 150);
+    });
+    observer.observe(document.body);
 
     return () => {
       window.cancelAnimationFrame(frameId);
+      window.clearTimeout(pending);
+      observer.disconnect();
       lenis.off("scroll", handleScroll);
       lenis.destroy();
-      ScrollTrigger.refresh();
-      window.removeEventListener("load", refreshScrollTrigger);
-      delete root.dataset.motion;
-      root.style.removeProperty("--scroll-progress");
-      root.style.removeProperty("--scroll-velocity");
-      root.style.removeProperty("--scroll-direction");
+      active = null;
     };
   }, []);
 

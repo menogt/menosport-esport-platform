@@ -33,12 +33,12 @@ export function AdminPaymentsTab() {
         {(payments.data ?? []).map(payment => (
           <tr key={payment.id}>
             <td><IdChip>#{payment.id}</IdChip></td>
-            <td>{payment.user.name}{payment.user.email && <span className="block text-[11px] text-white/35">{payment.user.email}</span>}</td>
+            <td>{payment.user.name}{payment.user.email && <span className="block text-xs text-white/65">{payment.user.email}</span>}</td>
             <td>{payment.kind === "order" ? "Store order" : "Entry fee"}</td>
-            <td>{payment.kind === "order" ? payment.orderRef ?? "—" : <>{payment.tournament?.name ?? "—"}{payment.team && <span className="block text-[11px] text-white/35">{payment.team.tag} {payment.team.name}</span>}</>}</td>
-            <td className="font-mono text-white">{formatCents(Number(payment.amountCents ?? 0), payment.currency ?? "USD")}</td>
+            <td>{payment.kind === "order" ? payment.orderRef ?? "—" : <>{payment.tournament?.name ?? "—"}{payment.team && <span className="block text-xs text-white/65">{payment.team.tag} {payment.team.name}</span>}</>}</td>
+            <td className="text-white">{formatCents(Number(payment.amountCents ?? 0), payment.currency ?? "USD")}</td>
             <td><StatusPill status={payment.status} /></td>
-            <td className="font-mono text-xs">{payment.reference ?? "—"}</td>
+            <td className="text-xs">{payment.reference ?? "—"}</td>
             <td className="whitespace-nowrap">{formatDateTime(payment.createdAt)}</td>
             <td className="text-right">{payment.status === "succeeded" && <Button size="sm" variant="outline" onClick={() => setRefundTarget({ id: payment.id, label: `${formatCents(Number(payment.amountCents ?? 0), payment.currency ?? "USD")} from ${payment.user.name}` })} className={dangerButton}><RotateCcw className="mr-1.5 h-3.5 w-3.5" />Refund</Button>}</td>
           </tr>
@@ -76,27 +76,27 @@ export function AdminSponsorsTab() {
   const newCampaign = (sponsor: { id: number; name: string }): CampaignForm => ({ sponsorId: sponsor.id, sponsorName: sponsor.name, tournamentId: "", clanId: "", placement: "landing", headline: "", body: "", ctaLabel: "", ctaUrl: "", startsAt: "", endsAt: "", active: true });
 
   return (
-    <AdminSection title="Sponsors and campaigns" description="Sponsors carry a tier and a display tone; campaigns place their message on the landing page, a tournament, a bracket, or a clan." action={<Button size="sm" onClick={() => setSponsorForm(emptySponsor())} className="bg-lime-300 text-black hover:bg-lime-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New sponsor</Button>}>
+    <AdminSection title="Sponsors and campaigns" description="Sponsors carry a tier and a display tone; campaigns place their message on the landing page, a tournament, a bracket, or a clan." action={<Button size="sm" onClick={() => setSponsorForm(emptySponsor())} className="bg-brand-300 text-ink hover:bg-brand-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New sponsor</Button>}>
       <AdminTable columns={["Sponsor", "Tier", "Tone", "Website", "Clan", "Active", "Campaigns", ""]} loading={sponsors.isLoading} error={sponsors.error?.message} empty={!sponsors.data?.length} minWidth={1000}>
         {(sponsors.data ?? []).map(sponsor => (
           <tr key={sponsor.id} className="align-top">
-            <td><span className="mr-2 inline-grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-white/[0.06] font-mono text-[10px] font-bold text-white">{sponsor.logoUrl ? <img src={sponsor.logoUrl} alt="" className="h-full w-full object-cover" /> : sponsor.mark}</span><span className="text-white">{sponsor.name}</span> <IdChip>#{sponsor.id}</IdChip></td>
+            <td><span className="mr-2 inline-grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-white/[0.06] text-xs font-bold text-white">{sponsor.logoUrl ? <img src={sponsor.logoUrl} alt="" className="h-full w-full object-cover" /> : sponsor.mark}</span><span className="text-white">{sponsor.name}</span> <IdChip>#{sponsor.id}</IdChip></td>
             <td className="capitalize">{sponsor.tier}</td>
             <td className="capitalize">{sponsor.tone ?? "lime"}</td>
-            <td>{sponsor.websiteUrl ? <a href={sponsor.websiteUrl} target="_blank" rel="noreferrer" className="text-lime-300 hover:underline">Site</a> : "—"}</td>
+            <td>{sponsor.websiteUrl ? <a href={sponsor.websiteUrl} target="_blank" rel="noreferrer" className="text-brand-300 hover:underline">Site</a> : "—"}</td>
             <td>{sponsor.clan ? `${sponsor.clan.tag} ${sponsor.clan.name}` : "Platform"}</td>
             <td>{sponsor.active ? <StatusPill status="ready" label="Active" /> : <StatusPill status="disconnected" label="Inactive" />}</td>
             <td className="whitespace-normal">
               <ul className="space-y-1.5">
                 {sponsor.campaigns.map(campaign => (
                   <li key={campaign.id} className="flex items-center gap-2 text-xs">
-                    <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 font-mono text-[9px] uppercase text-white/50">{campaign.placement}</span>
-                    <span className={campaign.active ? "text-white/80" : "text-white/35 line-through"}>{campaign.headline}</span>
-                    <button type="button" aria-label="Edit campaign" onClick={() => setCampaignForm({ id: campaign.id, sponsorId: sponsor.id, sponsorName: sponsor.name, tournamentId: campaign.tournamentId ? String(campaign.tournamentId) : "", clanId: campaign.clanId ? String(campaign.clanId) : "", placement: campaign.placement, headline: campaign.headline ?? "", body: campaign.body ?? "", ctaLabel: campaign.ctaLabel ?? "", ctaUrl: campaign.ctaUrl ?? "", startsAt: toLocalInput(campaign.startsAt), endsAt: toLocalInput(campaign.endsAt), active: campaign.active !== false })} className="text-white/40 hover:text-white"><Pencil className="h-3 w-3" /></button>
-                    <button type="button" aria-label="Remove campaign" onClick={() => setRemoveCampaign({ id: campaign.id, label: campaign.headline })} className="text-white/40 hover:text-red-300"><Trash2 className="h-3 w-3" /></button>
+                    <span className="rounded-md bg-white/[0.06] px-1.5 py-0.5 text-xs text-white/70">{campaign.placement}</span>
+                    <span className={campaign.active ? "text-white/80" : "text-white/65 line-through"}>{campaign.headline}</span>
+                    <button type="button" aria-label="Edit campaign" onClick={() => setCampaignForm({ id: campaign.id, sponsorId: sponsor.id, sponsorName: sponsor.name, tournamentId: campaign.tournamentId ? String(campaign.tournamentId) : "", clanId: campaign.clanId ? String(campaign.clanId) : "", placement: campaign.placement, headline: campaign.headline ?? "", body: campaign.body ?? "", ctaLabel: campaign.ctaLabel ?? "", ctaUrl: campaign.ctaUrl ?? "", startsAt: toLocalInput(campaign.startsAt), endsAt: toLocalInput(campaign.endsAt), active: campaign.active !== false })} className="text-white/70 hover:text-white"><Pencil className="h-3 w-3" /></button>
+                    <button type="button" aria-label="Remove campaign" onClick={() => setRemoveCampaign({ id: campaign.id, label: campaign.headline })} className="text-white/70 hover:text-red-300"><Trash2 className="h-3 w-3" /></button>
                   </li>
                 ))}
-                <li><button type="button" onClick={() => setCampaignForm(newCampaign(sponsor))} className="text-xs text-lime-300 hover:underline">+ Add campaign</button></li>
+                <li><button type="button" onClick={() => setCampaignForm(newCampaign(sponsor))} className="text-xs text-brand-300 hover:underline">+ Add campaign</button></li>
               </ul>
             </td>
             <td className="text-right"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" onClick={() => setSponsorForm({ id: sponsor.id, name: sponsor.name, mark: sponsor.mark, logoUrl: sponsor.logoUrl ?? "", websiteUrl: sponsor.websiteUrl ?? "", tier: sponsor.tier, tone: sponsor.tone ?? "lime", clanId: sponsor.clanId ? String(sponsor.clanId) : "", active: sponsor.active !== false })} className={ghostButton}><Pencil className="h-3.5 w-3.5" /></Button><Button size="sm" variant="outline" onClick={() => setRemoveSponsor({ id: sponsor.id, label: sponsor.name })} className={dangerButton}><Trash2 className="h-3.5 w-3.5" /></Button></div></td>
@@ -158,14 +158,14 @@ export function AdminProductsTab() {
   const remove = trpc.admin.products.remove.useMutation({ onSuccess: () => { toast.success("Product removed"); setRemoveTarget(null); void utils.admin.products.list.invalidate(); }, onError: error => toast.error("Removal failed", { description: error.message }) });
 
   return (
-    <AdminSection title="Store products" description="Catalogue items sold through the sandbox checkout. Products with orders should be deactivated rather than removed." action={<Button size="sm" onClick={() => setForm(emptyProduct())} className="bg-lime-300 text-black hover:bg-lime-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New product</Button>}>
+    <AdminSection title="Store products" description="Catalogue items sold through the sandbox checkout. Products with orders should be deactivated rather than removed." action={<Button size="sm" onClick={() => setForm(emptyProduct())} className="bg-brand-300 text-ink hover:bg-brand-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New product</Button>}>
       <AdminTable columns={["Product", "SKU", "Category", "Price", "Inventory", "Clan", "Active", "Created", ""]} loading={products.isLoading} error={products.error?.message} empty={!products.data?.length} minWidth={1000}>
         {(products.data ?? []).map(product => (
           <tr key={product.id}>
-            <td><span className="mr-2 inline-grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-white/[0.06] text-[10px] text-white/50">{product.imageUrl ? <img src={product.imageUrl} alt="" className="h-full w-full object-cover" /> : "—"}</span><span className="text-white">{product.name}</span>{product.badge && <span className="ml-2 rounded-md bg-lime-300/10 px-1.5 py-0.5 font-mono text-[9px] uppercase text-lime-200">{product.badge}</span>}</td>
-            <td className="font-mono text-xs">{product.sku}</td>
+            <td><span className="mr-2 inline-grid h-8 w-8 place-items-center overflow-hidden rounded-lg bg-white/[0.06] text-xs text-white/70">{product.imageUrl ? <img src={product.imageUrl} alt="" className="h-full w-full object-cover" /> : "—"}</span><span className="text-white">{product.name}</span>{product.badge && <span className="ml-2 rounded-md bg-brand-300/10 px-1.5 py-0.5 text-xs text-brand-200">{product.badge}</span>}</td>
+            <td className="text-xs">{product.sku}</td>
             <td className="capitalize">{product.category}</td>
-            <td className="font-mono text-white">{formatCents(Number(product.priceCents ?? 0), product.currency ?? "USD")}</td>
+            <td className="text-white">{formatCents(Number(product.priceCents ?? 0), product.currency ?? "USD")}</td>
             <td>{product.inventoryLabel ?? "—"}</td>
             <td>{product.clan ? `${product.clan.tag} ${product.clan.name}` : product.orgLabel ?? "Platform"}</td>
             <td>{product.active === false ? <StatusPill status="disconnected" label="Inactive" /> : <StatusPill status="ready" label="Active" />}</td>
@@ -215,12 +215,12 @@ export function AdminOrdersTab() {
         {(orders.data ?? []).map(order => (
           <tr key={order.id} className="align-top">
             <td><IdChip>ORD-{order.id}</IdChip></td>
-            <td>{order.user.name}{order.user.email && <span className="block text-[11px] text-white/35">{order.user.email}</span>}</td>
-            <td className="whitespace-normal"><ul className="space-y-1 text-xs">{order.items.map((item, index) => <li key={`${item.productId}-${item.variantLabel ?? index}`}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel ? <span className="text-white/40"> · {item.variantLabel}</span> : null} <span className="font-mono text-white/40">{formatCents(Number(item.unitPriceCents ?? 0), order.currency ?? "USD")}</span></li>)}</ul></td>
-            <td className="font-mono">{formatCents(Number(order.subtotalCents ?? 0), order.currency ?? "USD")}</td>
-            <td className="font-mono text-white">{formatCents(Number(order.totalCents ?? 0), order.currency ?? "USD")}</td>
+            <td>{order.user.name}{order.user.email && <span className="block text-xs text-white/65">{order.user.email}</span>}</td>
+            <td className="whitespace-normal"><ul className="space-y-1 text-xs">{order.items.map((item, index) => <li key={`${item.productId}-${item.variantLabel ?? index}`}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel ? <span className="text-white/70"> · {item.variantLabel}</span> : null} <span className="text-white/70">{formatCents(Number(item.unitPriceCents ?? 0), order.currency ?? "USD")}</span></li>)}</ul></td>
+            <td className="">{formatCents(Number(order.subtotalCents ?? 0), order.currency ?? "USD")}</td>
+            <td className="text-white">{formatCents(Number(order.totalCents ?? 0), order.currency ?? "USD")}</td>
             <td><StatusPill status={order.status} /></td>
-            <td className="font-mono text-xs">{order.providerReference ?? "—"}</td>
+            <td className="text-xs">{order.providerReference ?? "—"}</td>
             <td className="whitespace-nowrap">{formatDateTime(order.createdAt)}</td>
           </tr>
         ))}

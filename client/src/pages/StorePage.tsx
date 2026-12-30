@@ -4,7 +4,7 @@ import { Minus, PackageCheck, PackagePlus, Plus, Receipt, Search, ShieldCheck, S
 import { toast } from "sonner";
 import { PRODUCT_CATEGORIES, formatCents, type ProductCategory } from "@shared/arena";
 import PublicLayout from "@/components/site/PublicLayout";
-import { EmptyState, ErrorNotice, PageHeading, Panel, SkeletonBlock } from "@/components/site/Primitives";
+import { EmptyState, FilterChip, ErrorNotice, PageHeading, Panel, SkeletonBlock } from "@/components/site/Primitives";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import type { inferRouterOutputs } from "@trpc/server";
 import type { AppRouter } from "../../../server/routers";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { ACCENTS } from "@/lib/gameTheme";
 import { trpc } from "@/lib/trpc";
 import { cn } from "@/lib/utils";
 
@@ -23,8 +24,7 @@ type CheckoutReceipt = RouterOutputs["store"]["checkout"];
 
 const CATEGORY_LABEL: Record<ProductCategory, string> = { jersey: "Jerseys", hoodie: "Hoodies", accessory: "Accessories", digital: "Digital" };
 const CART_KEY = "meno-arena-cart";
-const ORG_TONES = ["#d8ff62", "#89c7ff", "#c4a8ff", "#ffab78"];
-const fieldClass = "border-white/10 bg-black/30 text-white placeholder:text-white/30";
+const fieldClass = "h-10 border-white/10 bg-arena-bg text-white placeholder:text-white/65";
 
 const initials = (label?: string | null) => (label ?? "MA").split(/\s+/).map(part => part[0]).join("").slice(0, 2).toUpperCase();
 const lineKey = (line: Pick<CartLine, "productId" | "variantLabel">) => `${line.productId}::${line.variantLabel}`;
@@ -38,12 +38,12 @@ function loadCart(): CartLine[] {
 }
 
 function ProductArt({ product, className }: { product: CatalogProduct; className?: string }) {
-  const tone = ORG_TONES[(product.clanId ?? 0) % ORG_TONES.length];
+  const tone = ACCENTS[(product.clanId ?? 0) % ACCENTS.length];
   return (
-    <div className={cn("relative grid place-items-center overflow-hidden bg-[#121712]", className)} style={{ backgroundImage: `radial-gradient(circle at 75% 20%, color-mix(in srgb, ${tone} 28%, transparent), transparent 42%)` }}>
-      {product.imageUrl ? <img src={product.imageUrl} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="font-display text-5xl font-semibold tracking-[-0.08em] text-white/70">{initials(product.orgLabel)}</span>}
-      {product.badge && <span className="absolute bottom-3 left-3 bg-lime-300 px-2 py-1 font-mono text-[8px] font-bold uppercase tracking-[0.14em] text-black">{product.badge}</span>}
-      <span className="absolute right-3 top-3 rounded-full bg-black/50 px-2 py-1 font-mono text-[9px] uppercase tracking-[0.14em] text-white/70 backdrop-blur">{CATEGORY_LABEL[product.category]}</span>
+    <div className={cn("relative grid place-items-center overflow-hidden", className)} style={{ background: tone }}>
+      {product.imageUrl ? <img src={product.imageUrl} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="font-display text-7xl font-extrabold text-ink">{initials(product.orgLabel)}</span>}
+      {product.badge && <span className="absolute bottom-3 left-3 rounded-md bg-ink px-2 py-1 text-xs font-semibold text-white">{product.badge}</span>}
+      <span className="absolute right-3 top-3 rounded-md bg-ink px-2 py-1 text-xs font-medium text-white">{CATEGORY_LABEL[product.category]}</span>
     </div>
   );
 }
@@ -56,7 +56,7 @@ function ProductDialog({ sku, onClose, onAdd }: { sku: string | null; onClose: (
   useEffect(() => { setQuantity(1); setVariant(""); }, [sku]);
   return (
     <Dialog open={Boolean(sku)} onOpenChange={open => { if (!open) onClose(); }}>
-      <DialogContent showCloseButton={false} className="w-[min(96vw,900px)] overflow-hidden border-white/15 bg-[#0d110d] p-0 text-white sm:max-w-[900px]">
+      <DialogContent showCloseButton={false} className="w-[min(96vw,900px)] overflow-hidden border-white/15 bg-arena-panel p-0 text-white sm:max-w-[900px]">
         {product.isLoading ? (
           <div className="m-6"><DialogTitle className="sr-only">Loading product</DialogTitle><DialogDescription className="sr-only">Fetching product details</DialogDescription><SkeletonBlock className="h-72" /></div>
         ) : product.error || !item ? (
@@ -67,13 +67,13 @@ function ProductDialog({ sku, onClose, onAdd }: { sku: string | null; onClose: (
             <div className="flex flex-col p-6 md:p-8">
               <div className="flex items-start justify-between gap-4">
                 <div>
-                  <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-lime-300">{item.orgLabel ?? "Meno Arena"}{item.clan ? ` · ${item.clan.tag}` : ""}</p>
-                  <DialogTitle className="mt-2 font-display text-2xl font-semibold tracking-[-0.04em] text-white md:text-3xl">{item.name}</DialogTitle>
+                  <p className="text-xs text-brand-300">{item.orgLabel ?? "Meno Arena"}{item.clan ? `, ${item.clan.tag}` : ""}</p>
+                  <DialogTitle className="mt-2 font-display text-2xl font-semibold text-white md:text-3xl">{item.name}</DialogTitle>
                 </div>
                 <Button type="button" variant="outline" size="icon" onClick={onClose} className="shrink-0 border-white/15 bg-transparent text-white hover:bg-white/10" aria-label="Close"><X className="h-4 w-4" /></Button>
               </div>
-              <DialogDescription className="mt-3 text-sm leading-6 text-white/55">{item.description ?? "No description."}</DialogDescription>
-              <dl className="mt-5 grid grid-cols-2 gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-white/45">
+              <DialogDescription className="mt-3 text-sm leading-6 text-white/65">{item.description ?? "No description."}</DialogDescription>
+              <dl className="mt-5 grid grid-cols-2 gap-3 text-xs text-white/70">
                 <div><dt>SKU</dt><dd className="mt-1 text-white/80">{item.sku}</dd></div>
                 <div><dt>Colourway</dt><dd className="mt-1 text-white/80">{item.color ?? "—"}</dd></div>
                 <div><dt>Availability</dt><dd className="mt-1 text-white/80">{item.inventoryLabel ?? "In stock"}</dd></div>
@@ -81,9 +81,9 @@ function ProductDialog({ sku, onClose, onAdd }: { sku: string | null; onClose: (
               </dl>
               <div className="mt-6 grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
                 <div className="space-y-1.5"><Label htmlFor="variant" className="text-white/70">Size / variant</Label><Input id="variant" value={variant} onChange={event => setVariant(event.target.value)} maxLength={60} placeholder={item.category === "digital" ? "Licence (optional)" : "e.g. M"} className={fieldClass} /></div>
-                <div className="space-y-1.5"><Label className="text-white/70">Quantity</Label><div className="flex h-9 items-center rounded-md border border-white/10 bg-black/30"><button type="button" onClick={() => setQuantity(value => Math.max(1, value - 1))} className="px-3 text-white/60 hover:text-white" aria-label="Decrease"><Minus className="h-3.5 w-3.5" /></button><span className="w-8 text-center font-mono text-sm">{quantity}</span><button type="button" onClick={() => setQuantity(value => Math.min(99, value + 1))} className="px-3 text-white/60 hover:text-white" aria-label="Increase"><Plus className="h-3.5 w-3.5" /></button></div></div>
+                <div className="space-y-1.5"><Label className="text-white/70">Quantity</Label><div className="flex h-9 items-center rounded-md border border-white/10 bg-black/30"><button type="button" onClick={() => setQuantity(value => Math.max(1, value - 1))} className="px-3 text-white/70 hover:text-white" aria-label="Decrease"><Minus className="h-3.5 w-3.5" /></button><span className="w-8 text-center text-sm">{quantity}</span><button type="button" onClick={() => setQuantity(value => Math.min(99, value + 1))} className="px-3 text-white/70 hover:text-white" aria-label="Increase"><Plus className="h-3.5 w-3.5" /></button></div></div>
               </div>
-              <Button type="button" onClick={() => { onAdd(item, quantity, variant.trim()); onClose(); }} className="mt-5 w-full bg-lime-300 text-black hover:bg-lime-200"><PackagePlus className="h-4 w-4" /> Add to cart · {formatCents(item.priceCents * quantity, item.currency)}</Button>
+              <Button type="button" onClick={() => { onAdd(item, quantity, variant.trim()); onClose(); }} className="mt-5 w-full bg-brand-300 text-ink hover:bg-brand-200"><PackagePlus className="h-4 w-4" /> Add to cart, {formatCents(item.priceCents * quantity, item.currency)}</Button>
             </div>
           </div>
         )}
@@ -98,19 +98,19 @@ function OrderHistory() {
   return (
     <Panel eyebrow="Sandbox orders" title="Order history">
       {orders.isLoading ? <SkeletonBlock className="h-24" /> : orders.error ? <ErrorNotice message={orders.error.message} /> : !rows.length ? (
-        <p className="text-sm text-white/45">No sandbox orders yet. Checkout creates one instantly — nothing is charged.</p>
+        <p className="text-sm text-white/70">No sandbox orders yet. Checkout creates one instantly — nothing is charged.</p>
       ) : (
         <ul className="divide-y divide-white/10">
           {rows.map(order => (
             <li key={order.id} className="py-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="font-mono text-xs text-white/70">Order #{order.id} · {order.createdAt ? new Date(order.createdAt).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : ""}</p>
-                <div className="flex items-center gap-2"><StatusPill status={String(order.status ?? "pending")} label={String(order.status ?? "pending").replace(/_/g, " ")} /><span className="font-mono text-sm font-bold text-white">{formatCents(order.totalCents, order.currency ?? "USD")}</span></div>
+                <p className="text-xs text-white/70">Order #{order.id}, {order.createdAt ? new Date(order.createdAt).toLocaleDateString([], { month: "short", day: "numeric", year: "numeric" }) : ""}</p>
+                <div className="flex items-center gap-2"><StatusPill status={String(order.status ?? "pending")} label={String(order.status ?? "pending").replace(/_/g, " ")} /><span className="text-sm font-bold text-white">{formatCents(order.totalCents, order.currency ?? "USD")}</span></div>
               </div>
-              <ul className="mt-2 space-y-1 text-xs text-white/55">
+              <ul className="mt-2 space-y-1 text-xs text-white/65">
                 {(order.items ?? []).map(item => <li key={`${item.productId}-${item.variantLabel ?? "default"}`}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel && item.variantLabel !== "default" ? ` (${item.variantLabel})` : ""} — {formatCents(item.unitPriceCents * item.quantity, order.currency ?? "USD")}</li>)}
               </ul>
-              {order.payment?.reference && <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">Ref {order.payment.reference} · {order.payment.provider}</p>}
+              {order.payment?.reference && <p className="mt-2 text-xs text-white/65">Ref {order.payment.reference}, {order.payment.provider}</p>}
             </li>
           ))}
         </ul>
@@ -139,7 +139,7 @@ export default function StorePage() {
   const facets = trpc.store.catalog.useQuery({});
   const orgs = useMemo(() => {
     const map = new Map<number, string>();
-    for (const product of facets.data ?? []) if (product.clanId && product.clan) map.set(product.clanId, `${product.clan.tag} · ${product.clan.name}`);
+    for (const product of facets.data ?? []) if (product.clanId && product.clan) map.set(product.clanId, `${product.clan.tag}, ${product.clan.name}`);
     return Array.from(map.entries());
   }, [facets.data]);
 
@@ -174,19 +174,19 @@ export default function StorePage() {
   return (
     <PublicLayout>
       <div className="page-shell py-12 md:py-16">
-        <PageHeading eyebrow="Merch bay" title="Wear your circuit." description="Official Meno Arena drops and clan-branded merchandise. Checkout runs in sandbox mode: orders are recorded instantly and no money moves." action={<span className="inline-flex items-center gap-2 rounded-full border border-amber-300/40 bg-amber-300/10 px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-amber-200"><ShieldCheck className="h-3.5 w-3.5" /> Sandbox · no payment provider connected</span>} />
+        <PageHeading title="Wear your circuit." description="Official Meno Arena drops and clan-branded merchandise. Checkout runs in sandbox mode: orders are recorded instantly and no money moves." action={<span className="inline-flex items-center gap-2 rounded-full border border-orange-300/40 bg-orange-300/10 px-3 py-1.5 text-xs text-orange-200"><ShieldCheck className="h-3.5 w-3.5" /> Sandbox, no payment provider connected</span>} />
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <section className="min-w-0">
-            <div className="flex flex-col gap-4 rounded-3xl border border-white/10 bg-white/[0.03] p-4 md:p-5">
+            <div className="flex flex-col gap-4 rounded-3xl bg-arena-panel p-4 md:p-5">
               <div className="flex flex-wrap gap-2" aria-label="Filter by category">
                 {([["", "Everything"], ...PRODUCT_CATEGORIES.map(value => [value, CATEGORY_LABEL[value]])] as Array<[ProductCategory | "", string]>).map(([value, label]) => (
-                  <button key={value || "all"} type="button" onClick={() => setCategory(value)} className={cn("rounded-full border px-3 py-1.5 font-mono text-[10px] uppercase tracking-[0.16em] transition-colors", category === value ? "border-lime-300 bg-lime-300/10 text-lime-300" : "border-white/15 text-white/60 hover:border-white/40 hover:text-white")}>{label}</button>
+                  <FilterChip key={value || "all"} active={category === value} onClick={() => setCategory(value)}>{label}</FilterChip>
                 ))}
               </div>
               <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,14rem)]">
-                <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/35" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products, orgs, SKUs" aria-label="Search the catalog" className={cn(fieldClass, "pl-9")} /></div>
-                <select value={clanId} onChange={event => setClanId(event.target.value ? Number(event.target.value) : "")} aria-label="Filter by organisation" className="h-9 rounded-md border border-white/10 bg-black/30 px-3 text-sm text-white outline-none focus-visible:border-lime-300/60">
+                <div className="relative"><Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-white/65" /><Input value={search} onChange={event => setSearch(event.target.value)} placeholder="Search products, orgs, SKUs" aria-label="Search the catalog" className={cn(fieldClass, "pl-9")} /></div>
+                <select value={clanId} onChange={event => setClanId(event.target.value ? Number(event.target.value) : "")} aria-label="Filter by organisation" className="h-10 rounded-md border border-white/10 bg-arena-bg px-3 text-sm text-white outline-none focus-visible:border-brand-300/60">
                   <option value="">All organisations</option>
                   {orgs.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
                 </select>
@@ -203,15 +203,15 @@ export default function StorePage() {
               ) : (
                 <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                   {products.map(product => (
-                    <article key={product.id} className="group flex flex-col overflow-hidden rounded-3xl border border-white/10 bg-white/[0.03] transition-colors hover:border-lime-300/40">
+                    <article key={product.id} className="group flex flex-col overflow-hidden rounded-3xl bg-arena-panel transition-colors hover:bg-arena-lift">
                       <button type="button" onClick={() => setActiveSku(product.sku)} className="text-left" aria-label={`View ${product.name}`}><ProductArt product={product} className="aspect-[5/4]" /></button>
                       <div className="flex flex-1 flex-col p-5">
-                        <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-lime-300">{product.orgLabel ?? "Meno Arena"}</p>
-                        <button type="button" onClick={() => setActiveSku(product.sku)} className="mt-2 text-left font-display text-xl font-semibold tracking-[-0.03em] text-white hover:text-lime-300">{product.name}</button>
-                        <p className="mt-1 text-xs text-white/45">{product.color ?? ""}{product.color && product.inventoryLabel ? " · " : ""}{product.inventoryLabel ?? ""}</p>
+                        <p className="text-sm text-white/70">{product.clan?.name ?? "Meno Arena"}</p>
+                        <button type="button" onClick={() => setActiveSku(product.sku)} className="mt-1 text-left font-display text-2xl font-bold leading-tight text-white hover:text-brand-300">{product.name}</button>
+                        <p className="mb-5 mt-1.5 text-sm text-white/70">{product.color ?? ""}{product.color && product.inventoryLabel ? ", " : ""}{product.inventoryLabel ?? ""}</p>
                         <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4">
-                          <strong className="font-mono text-sm text-white">{formatCents(product.priceCents, product.currency)}</strong>
-                          <Button type="button" size="sm" onClick={() => addToCart(product)} className="bg-lime-300 text-black hover:bg-lime-200 active:scale-[0.98]"><PackagePlus className="h-4 w-4" /> Add</Button>
+                          <strong className="font-display text-2xl font-bold text-white">{formatCents(product.priceCents, product.currency)}</strong>
+                          <Button type="button" size="sm" onClick={() => addToCart(product)} className="bg-brand-300 text-ink hover:bg-brand-200 active:scale-[0.98]"><PackagePlus className="h-4 w-4" /> Add</Button>
                         </div>
                       </div>
                     </article>
@@ -224,9 +224,9 @@ export default function StorePage() {
           </section>
 
           <aside className="h-fit space-y-4 lg:sticky lg:top-24">
-            <Panel eyebrow="Cart" title={<span className="inline-flex items-center gap-3">Your cart <span className="grid h-6 min-w-6 place-items-center rounded-full bg-lime-300 px-2 font-mono text-[11px] font-bold text-black">{count}</span></span>} className="bg-[#0d110d]">
+            <Panel eyebrow="Cart" title={<span className="inline-flex items-center gap-3">Your cart <span className="grid h-6 min-w-6 place-items-center rounded-full bg-brand-300 px-2 text-xs font-bold text-ink">{count}</span></span>} className="bg-arena-panel">
               {cart.length === 0 ? (
-                <div className="py-6 text-center"><ShoppingBag className="mx-auto h-7 w-7 text-white/25" /><p className="mt-3 text-sm text-white/50">Your cart is waiting for a drop.</p></div>
+                <div className="py-6 text-center"><ShoppingBag className="mx-auto h-7 w-7 text-white/25" /><p className="mt-3 text-sm text-white/70">Your cart is waiting for a drop.</p></div>
               ) : (
                 <ul className="divide-y divide-white/10">
                   {cart.map(line => {
@@ -235,12 +235,12 @@ export default function StorePage() {
                       <li key={key} className="flex items-start gap-3 py-3">
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-medium text-white">{line.name}</p>
-                          <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">{line.orgLabel}{line.variantLabel !== "default" ? ` · ${line.variantLabel}` : ""}</p>
-                          <div className="mt-2 inline-flex h-7 items-center rounded-md border border-white/10 bg-black/30"><button type="button" onClick={() => setQuantity(key, line.quantity - 1)} className="px-2 text-white/60 hover:text-white" aria-label="Decrease quantity"><Minus className="h-3 w-3" /></button><span className="w-7 text-center font-mono text-xs">{line.quantity}</span><button type="button" onClick={() => setQuantity(key, line.quantity + 1)} className="px-2 text-white/60 hover:text-white" aria-label="Increase quantity"><Plus className="h-3 w-3" /></button></div>
+                          <p className="mt-0.5 text-xs text-white/70">{line.orgLabel}{line.variantLabel !== "default" ? `, ${line.variantLabel}` : ""}</p>
+                          <div className="mt-2 inline-flex h-7 items-center rounded-md border border-white/10 bg-black/30"><button type="button" onClick={() => setQuantity(key, line.quantity - 1)} className="px-2 text-white/70 hover:text-white" aria-label="Decrease quantity"><Minus className="h-3 w-3" /></button><span className="w-7 text-center text-xs">{line.quantity}</span><button type="button" onClick={() => setQuantity(key, line.quantity + 1)} className="px-2 text-white/70 hover:text-white" aria-label="Increase quantity"><Plus className="h-3 w-3" /></button></div>
                         </div>
                         <div className="flex flex-col items-end gap-2">
-                          <span className="font-mono text-xs text-white/80">{formatCents(line.priceCents * line.quantity, line.currency)}</span>
-                          <button type="button" onClick={() => setQuantity(key, 0)} className="text-white/35 hover:text-red-200" aria-label={`Remove ${line.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
+                          <span className="text-xs text-white/80">{formatCents(line.priceCents * line.quantity, line.currency)}</span>
+                          <button type="button" onClick={() => setQuantity(key, 0)} className="text-white/65 hover:text-red-200" aria-label={`Remove ${line.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
                         </div>
                       </li>
                     );
@@ -248,27 +248,27 @@ export default function StorePage() {
                 </ul>
               )}
               <div className="mt-5 border-t border-white/10 pt-4">
-                <div className="flex justify-between font-mono text-xs text-white/55"><span>Subtotal</span><span className="text-white">{formatCents(subtotal, currency)}</span></div>
-                <div className="mt-1 flex justify-between font-mono text-xs text-white/55"><span>Shipping &amp; tax</span><span className="text-white/70">Not calculated (sandbox)</span></div>
+                <div className="flex justify-between text-xs text-white/65"><span>Subtotal</span><span className="text-white">{formatCents(subtotal, currency)}</span></div>
+                <div className="mt-1 flex justify-between text-xs text-white/65"><span>Shipping &amp; tax</span><span className="text-white/70">Not calculated (sandbox)</span></div>
                 {loading ? <SkeletonBlock className="mt-5 h-10" /> : isAuthenticated ? (
                   <>
                     <div className="mt-4 space-y-1.5"><Label htmlFor="receipt-email" className="text-white/70">Receipt email</Label><Input id="receipt-email" type="email" value={email} onChange={event => setEmail(event.target.value)} placeholder="you@yourorg.gg" className={fieldClass} /></div>
-                    <Button type="button" onClick={placeOrder} disabled={cart.length === 0 || checkout.isPending} className="mt-4 w-full bg-lime-300 text-black hover:bg-lime-200 disabled:bg-white/10 disabled:text-white/35"><Receipt className="h-4 w-4" /> {checkout.isPending ? "Settling sandbox order…" : `Sandbox checkout · ${formatCents(subtotal, currency)}`}</Button>
+                    <Button type="button" onClick={placeOrder} disabled={cart.length === 0 || checkout.isPending} className="mt-4 w-full bg-brand-300 text-ink hover:bg-brand-200 disabled:bg-white/10 disabled:text-white/65"><Receipt className="h-4 w-4" /> {checkout.isPending ? "Settling sandbox order…" : `Sandbox checkout, ${formatCents(subtotal, currency)}`}</Button>
                   </>
                 ) : (
-                  <Button asChild className="mt-5 w-full bg-lime-300 text-black hover:bg-lime-200"><Link href="/login">Sign in to check out</Link></Button>
+                  <Button asChild className="mt-5 w-full bg-brand-300 text-ink hover:bg-brand-200"><Link href="/login">Sign in to check out</Link></Button>
                 )}
-                <p className="mt-3 text-[11px] leading-5 text-white/35">Sandbox storefront: no card details are collected and no money moves. Orders settle immediately with an <code className="font-mono">sbx_</code> reference so the flow can be exercised end to end.</p>
+                <p className="mt-3 text-xs leading-5 text-white/65">Sandbox storefront: no card details are collected and no money moves. Orders settle immediately with an <code className="">sbx_</code> reference so the flow can be exercised end to end.</p>
               </div>
             </Panel>
 
             {receipt && (
-              <Panel eyebrow="Order confirmed" title={<span className="inline-flex items-center gap-2"><PackageCheck className="h-5 w-5 text-lime-300" /> Sandbox order #{receipt.order.id}</span>} className="border-lime-300/30 bg-lime-300/[0.05]" action={<button type="button" onClick={() => setReceipt(null)} className="text-white/40 hover:text-white" aria-label="Dismiss receipt"><X className="h-4 w-4" /></button>}>
+              <Panel eyebrow="Order confirmed" title={<span className="inline-flex items-center gap-2"><PackageCheck className="h-5 w-5 text-brand-300" /> Sandbox order #{receipt.order.id}</span>} className="border-brand-300/30 bg-brand-300/[0.05]" action={<button type="button" onClick={() => setReceipt(null)} className="text-white/70 hover:text-white" aria-label="Dismiss receipt"><X className="h-4 w-4" /></button>}>
                 <ul className="space-y-1 text-xs text-white/70">
                   {(receipt.items ?? []).map(item => <li key={`${item.productId}-${item.variantLabel ?? "default"}`}>{item.quantity} × {item.product?.name ?? `Product #${item.productId}`}{item.variantLabel && item.variantLabel !== "default" ? ` (${item.variantLabel})` : ""}</li>)}
                 </ul>
-                <div className="mt-3 flex justify-between border-t border-white/10 pt-3 font-mono text-xs"><span className="text-white/55">Total</span><span className="font-bold text-white">{formatCents(receipt.order.totalCents, receipt.order.currency ?? "USD")}</span></div>
-                <p className="mt-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">Ref {receipt.payment?.reference ?? receipt.order.providerReference} · {receipt.receiptEmail ? `receipt to ${receipt.receiptEmail}` : "no receipt email"}</p>
+                <div className="mt-3 flex justify-between border-t border-white/10 pt-3 text-xs"><span className="text-white/65">Total</span><span className="font-bold text-white">{formatCents(receipt.order.totalCents, receipt.order.currency ?? "USD")}</span></div>
+                <p className="mt-2 text-xs text-white/70">Ref {receipt.payment?.reference ?? receipt.order.providerReference}, {receipt.receiptEmail ? `receipt to ${receipt.receiptEmail}` : "no receipt email"}</p>
               </Panel>
             )}
           </aside>

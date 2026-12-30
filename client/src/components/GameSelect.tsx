@@ -14,7 +14,7 @@ export function GameSelect({ value, onChange, required, allowAny = false, classN
       required={required}
       value={canonical}
       onChange={event => onChange(event.target.value)}
-      className={cn("mt-2 h-10 w-full rounded-md border border-white/10 bg-white/[0.04] px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-lime-300/60 [&>option]:bg-[#101510]", className)}
+      className={cn("mt-2 h-10 w-full rounded-md border border-white/10 bg-arena-bg px-3 text-sm text-white focus:outline-none focus:ring-2 focus:ring-brand-300/60 [&>option]:bg-arena-panel", className)}
     >
       <option value="" disabled={!allowAny}>{allowAny ? "All games" : "Select a game"}</option>
       {GAMES.map(game => <option key={game.slug} value={game.name}>{game.name}</option>)}

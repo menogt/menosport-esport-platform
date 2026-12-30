@@ -45,25 +45,25 @@ export function NotificationPanel({ notifications, onMarkAllRead, onMarkRead, lo
     <section className={cn("rounded-3xl border border-white/10 bg-white/[0.03]", className)}>
       <header className="flex items-center justify-between border-b border-white/10 px-5 py-4">
         <div className="flex items-center gap-2">
-          <Bell className="h-4 w-4 text-lime-300" />
-          <h3 className="font-display text-base font-semibold tracking-[-0.03em] text-white">Notifications</h3>
-          {unread > 0 && <span className="rounded-full bg-lime-300 px-1.5 py-0.5 font-mono text-[9px] font-bold text-black">{unread}</span>}
+          <Bell className="h-4 w-4 text-brand-300" />
+          <h3 className="font-display text-base font-semibold text-white">Notifications</h3>
+          {unread > 0 && <span className="rounded-full bg-brand-300 px-1.5 py-0.5 text-xs font-bold text-ink">{unread}</span>}
         </div>
-        {onMarkAllRead && unread > 0 && <Button size="sm" variant="ghost" onClick={onMarkAllRead} className="h-8 text-xs text-white/60 hover:text-white"><CheckCheck className="mr-1.5 h-3.5 w-3.5" /> Mark all read</Button>}
+        {onMarkAllRead && unread > 0 && <Button size="sm" variant="ghost" onClick={onMarkAllRead} className="h-8 text-xs text-white/70 hover:text-white"><CheckCheck className="mr-1.5 h-3.5 w-3.5" /> Mark all read</Button>}
       </header>
       <ul className="max-h-[420px] divide-y divide-white/[0.06] overflow-y-auto">
-        {loading && <li className="px-5 py-6 text-center text-xs text-white/40">Loading…</li>}
-        {!loading && !notifications.length && <li className="px-5 py-10 text-center text-xs text-white/40">{emptyText}</li>}
+        {loading && <li className="px-5 py-6 text-center text-xs text-white/70">Loading…</li>}
+        {!loading && !notifications.length && <li className="px-5 py-10 text-center text-xs text-white/70">{emptyText}</li>}
         {notifications.map(item => {
           const Icon = ICONS[item.kind] ?? Bell;
           const inner = (
-            <div className={cn("flex gap-3 px-5 py-3.5 transition-colors hover:bg-white/[0.03]", !item.readAt && "bg-lime-300/[0.04]")} onClick={() => !item.readAt && onMarkRead?.(item.id)}>
-              <span className={cn("mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl", item.readAt ? "bg-white/[0.06] text-white/50" : "bg-lime-300/15 text-lime-300")}><Icon className="h-4 w-4" /></span>
+            <div className={cn("flex gap-3 px-5 py-3.5 transition-colors hover:bg-white/[0.03]", !item.readAt && "bg-brand-300/[0.04]")} onClick={() => !item.readAt && onMarkRead?.(item.id)}>
+              <span className={cn("mt-0.5 grid h-8 w-8 shrink-0 place-items-center rounded-xl", item.readAt ? "bg-white/[0.06] text-white/70" : "bg-brand-300/15 text-brand-300")}><Icon className="h-4 w-4" /></span>
               <div className="min-w-0 flex-1">
                 <p className={cn("text-sm", item.readAt ? "text-white/70" : "font-semibold text-white")}>{item.title}</p>
-                <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-white/45">{item.body}</p>
+                <p className="mt-0.5 line-clamp-2 text-xs leading-5 text-white/70">{item.body}</p>
               </div>
-              <span className="font-mono text-[10px] text-white/30">{relative(item.createdAt)}</span>
+              <span className="text-xs text-white/65">{relative(item.createdAt)}</span>
             </div>
           );
           return <li key={item.id}>{item.href ? <Link href={item.href}>{inner}</Link> : inner}</li>;

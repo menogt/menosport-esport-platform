@@ -1,23 +1,20 @@
-import { useTheme } from "next-themes";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
-const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme();
-
-  return (
-    <Sonner
-      theme={theme as ToasterProps["theme"]}
-      className="toaster group"
-      style={
-        {
-          "--normal-bg": "var(--popover)",
-          "--normal-text": "var(--popover-foreground)",
-          "--normal-border": "var(--border)",
-        } as React.CSSProperties
-      }
-      {...props}
-    />
-  );
-};
+/** The site only has a dark palette, so toasts don't follow the visitor's system theme. */
+const Toaster = (props: ToasterProps) => (
+  <Sonner
+    theme="dark"
+    className="toaster group"
+    toastOptions={{ classNames: { description: "!text-white/75" } }}
+    style={
+      {
+        "--normal-bg": "var(--color-arena-lift)",
+        "--normal-text": "var(--color-arena-text)",
+        "--normal-border": "var(--color-border)",
+      } as React.CSSProperties
+    }
+    {...props}
+  />
+);
 
 export { Toaster };

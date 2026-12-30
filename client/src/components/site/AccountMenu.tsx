@@ -1,6 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { ArrowUpRight, ChevronDown, LayoutDashboard, LogOut, Shield, ShieldCheck, Trophy, UserRound, Users } from "lucide-react";
+import { ChevronDown, LayoutDashboard, LogOut, Shield, ShieldCheck, Trophy, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { supabase } from "@/lib/supabase";
@@ -63,7 +63,7 @@ export function AccountMenu() {
   if (!isAuthenticated || !user) {
     return (
       <Button className="header-login" variant="outline" asChild>
-        <Link href={loginHref(location)}>Sign in <ArrowUpRight size={15} /></Link>
+        <Link href={loginHref(location)}>Sign in</Link>
       </Button>
     );
   }
@@ -97,17 +97,17 @@ export function AccountMenu() {
           <ChevronDown size={14} className="header-account__chevron" />
         </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" sideOffset={10} className="w-64 rounded-xl border-white/10 bg-[#0f1313] p-1.5 text-[#e9ebe6] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+      <DropdownMenuContent align="end" sideOffset={10} className="w-64 rounded-xl border-white/10 bg-arena-panel p-1.5 text-arena-text shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
         <DropdownMenuLabel className="px-2.5 py-2.5 font-normal">
           <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10 rounded-xl border border-lime-300/30">
+            <Avatar className="h-10 w-10 rounded-xl border border-brand-300/30">
               {avatarUrl && <AvatarImage src={avatarUrl} alt="" />}
-              <AvatarFallback className="rounded-xl bg-lime-300 text-xs font-black text-black">{initials}</AvatarFallback>
+              <AvatarFallback className="rounded-xl bg-brand-300 text-xs font-black text-ink">{initials}</AvatarFallback>
             </Avatar>
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{name}</p>
-              <p className="truncate text-[11px] text-white/45">{user.email}</p>
-              <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-lime-300/10 px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.16em] text-lime-300">
+              <p className="truncate text-xs text-white/70">{user.email}</p>
+              <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-300/10 px-2 py-0.5 text-xs text-brand-300">
                 {isAdmin ? <ShieldCheck size={10} /> : <UserRound size={10} />}
                 {ROLE_LABELS[user.role] ?? user.role}
               </p>
@@ -142,7 +142,7 @@ export function AccountMenu() {
 
 function MenuLink({ href, icon, label }: { href: string; icon: ReactNode; label: string }) {
   return (
-    <DropdownMenuItem asChild className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/75 focus:bg-lime-300/10 focus:text-lime-300">
+    <DropdownMenuItem asChild className="cursor-pointer gap-2.5 rounded-lg px-2.5 py-2 text-sm text-white/75 focus:bg-brand-300/10 focus:text-brand-300">
       <Link href={href}>
         {icon}
         {label}
@@ -159,14 +159,14 @@ export function MobileAccountLinks({ onNavigate }: { onNavigate?: () => void }) 
   if (!isAuthenticated || !user) {
     return (
       <>
-        <Link href={loginHref(location)} onClick={onNavigate} className="text-lime-300">Sign in</Link>
+        <Link href={loginHref(location)} onClick={onNavigate} className="text-brand-300">Sign in</Link>
         <Link href={loginHref(location, "signup")} onClick={onNavigate}>Create account</Link>
       </>
     );
   }
   return (
     <>
-      <Link href="/dashboard/player" onClick={onNavigate} className="text-lime-300">Dashboard · {user.name || user.email}</Link>
+      <Link href="/dashboard/player" onClick={onNavigate} className="text-brand-300">Dashboard, {user.name || user.email}</Link>
       <Link href="/profile" onClick={onNavigate}>Player profile</Link>
       <a
         href="/"

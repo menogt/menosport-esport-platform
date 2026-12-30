@@ -22,7 +22,7 @@ describe("Phase 1 foundation", () => {
     const stylesheet = readProjectFile("client/src/index.css");
 
     expect(stylesheet).toContain("@media (prefers-reduced-motion: reduce)");
-    expect(stylesheet).toContain("--arena-lime: #d8ff62");
+    expect(stylesheet).toContain("--arena-accent:");
     expect(stylesheet).toContain("min-height: 100dvh");
   });
 });

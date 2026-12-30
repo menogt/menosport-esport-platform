@@ -52,7 +52,7 @@ export default function TeamProfilePage() {
     return (
       <PublicLayout>
         <div className="page-shell py-16">
-          <EmptyState icon={Users} title="No team found." description="That team may have been removed, or the link is incomplete." action={<Button asChild className="bg-lime-300 text-black hover:bg-lime-200"><Link href="/teams">Back to the directory</Link></Button>} />
+          <EmptyState icon={Users} title="No team found." description="That team may have been removed, or the link is incomplete." action={<Button asChild className="bg-brand-300 text-ink hover:bg-brand-200"><Link href="/teams">Back to the directory</Link></Button>} />
         </div>
       </PublicLayout>
     );
@@ -84,30 +84,29 @@ export default function TeamProfilePage() {
 
   return (
     <PublicLayout>
-      <section className="relative isolate overflow-hidden border-b border-white/10">
-        {team.bannerUrl ? <img src={team.bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" /> : <div className="absolute inset-0 -z-10 bg-[linear-gradient(135deg,#142b2b_0%,#0f1719_52%,#252b16_100%)]" />}
-        <div className="absolute inset-0 -z-10 bg-[linear-gradient(180deg,rgba(11,13,14,0.2),rgba(11,13,14,0.95))]" />
+      <section className="relative isolate overflow-hidden bg-arena-panel">
+        {team.bannerUrl ? <img src={team.bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" /> : null}
         <div className="page-shell py-12 md:py-16">
-          <Link href="/teams" className="inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.2em] text-white/45 hover:text-lime-300"><ArrowLeft className="h-3.5 w-3.5" /> Team directory</Link>
+          <Link href="/teams" className="inline-flex items-center gap-2 text-xs text-white/70 hover:text-brand-300"><ArrowLeft className="h-3.5 w-3.5" /> Team directory</Link>
           <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
             <div className="flex items-end gap-5">
               <TeamAvatar team={team} size="lg" />
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <GameThumb game={team.game} />
-                  <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-white/45">{team.tag} · {team.region ?? "Global"}</span>
+                  <span className="text-sm text-white/80">{team.tag}, {team.region ?? "Global"}</span>
                   <LineupLockBadge lockedAt={team.lineupLockedAt} />
                 </div>
-                <h1 className="mt-3 flex flex-wrap items-center gap-3 font-display text-4xl font-semibold tracking-[-0.06em] text-white md:text-5xl">
+                <h1 className="mt-3 flex flex-wrap items-center gap-3 text-5xl font-extrabold leading-[0.9] text-white md:text-6xl">
                   <span>{team.name}</span>
-                  <ClanTagBadge clan={team.clan} className="text-[11px]" />
+                  <ClanTagBadge clan={team.clan} className="text-xs" />
                 </h1>
-                {team.description && <p className="mt-3 max-w-xl text-sm leading-7 text-white/60">{team.description}</p>}
+                {team.description && <p className="mt-3 max-w-xl text-sm leading-7 text-white/70">{team.description}</p>}
                 <SocialLinksRow socials={team.socials} className="mt-4" />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              {viewer?.canManage && <Button asChild className="bg-lime-300 text-black hover:bg-lime-200"><Link href="/dashboard/team"><Settings2 className="mr-2 h-4 w-4" />Manage team</Link></Button>}
+              {viewer?.canManage && <Button asChild className="bg-brand-300 text-ink hover:bg-brand-200"><Link href="/dashboard/team"><Settings2 className="mr-2 h-4 w-4" />Manage team</Link></Button>}
               {viewer && !viewer.canManage && viewer.isMember && <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10"><Link href="/dashboard/team">My team desk</Link></Button>}
               {!authLoading && !isAuthenticated && <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10"><Link href="/login">Sign in to join or manage</Link></Button>}
               {team.clan && <Button asChild variant="outline" className="border-white/15 bg-transparent text-white hover:bg-white/10"><Link href={`/clans/${team.clan.id}`}><Shield className="mr-2 h-4 w-4" />{team.clan.name}</Link></Button>}
@@ -133,12 +132,12 @@ export default function TeamProfilePage() {
                   const isCaptain = member.userId === team.captainId || member.role === "captain";
                   return (
                     <li key={member.userId} className="flex items-center gap-3 py-3">
-                      <PersonAvatar name={member.name} avatarUrl={member.avatarUrl} className={isCaptain ? "bg-lime-300 text-black" : undefined} />
+                      <PersonAvatar name={member.name} avatarUrl={member.avatarUrl} className={isCaptain ? "bg-brand-300 text-ink" : undefined} />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-semibold text-white/85">{member.name}{member.handle && <span className="ml-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">@{member.handle}</span>}</p>
-                        <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">Joined {formatDate(member.joinedAt)}</p>
+                        <p className="truncate text-sm font-semibold text-white/85">{member.name}{member.handle && <span className="ml-2 text-xs text-white/65">@{member.handle}</span>}</p>
+                        <p className="mt-0.5 text-xs text-white/65">Joined {formatDate(member.joinedAt)}</p>
                       </div>
-                      {isCaptain ? <span className="inline-flex items-center gap-1 rounded-md border border-lime-300/30 bg-lime-300/10 px-1.5 py-0.5 font-mono text-[9px] font-bold uppercase tracking-[0.14em] text-lime-200"><Crown className="h-3 w-3" />Captain</span> : <RoleBadge role={member.role} />}
+                      {isCaptain ? <span className="inline-flex items-center gap-1 rounded-md border border-brand-300/30 bg-brand-300/10 px-1.5 py-0.5 text-xs font-bold text-brand-200"><Crown className="h-3 w-3" />Captain</span> : <RoleBadge role={member.role} />}
                     </li>
                   );
                 })}
@@ -165,14 +164,14 @@ export default function TeamProfilePage() {
                     if (!tournament) return null;
                     return (
                       <li key={entry.id}>
-                        <Link href={`/tournaments/${tournament.id}`} className="flex flex-wrap items-center gap-3 py-3 transition-colors hover:text-lime-200">
+                        <Link href={`/tournaments/${tournament.id}`} className="flex flex-wrap items-center gap-3 py-3 transition-colors hover:text-brand-200">
                           <GameThumb game={tournament.game} />
                           <div className="min-w-0 flex-1">
                             <p className="truncate text-sm font-semibold text-white/85">{tournament.name}</p>
-                            <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">{FORMAT_LABELS[tournament.format as TournamentFormat] ?? tournament.format} · {formatDate(tournament.startsAt)}{entry.seed ? ` · Seed ${entry.seed}` : ""}</p>
+                            <p className="mt-0.5 text-xs text-white/65">{FORMAT_LABELS[tournament.format as TournamentFormat] ?? tournament.format}, {formatDate(tournament.startsAt)}{entry.seed ? `, Seed ${entry.seed}` : ""}</p>
                           </div>
                           <div className="flex items-center gap-2">
-                            {entry.placement ? <span className="inline-flex items-center gap-1 rounded-md border border-lime-300/30 bg-lime-300/10 px-2 py-0.5 font-mono text-[10px] font-bold uppercase tracking-[0.14em] text-lime-200"><Trophy className="h-3 w-3" />{ordinal(entry.placement)}{entry.prizeCents ? ` · ${formatCents(entry.prizeCents)}` : ""}</span> : null}
+                            {entry.placement ? <span className="inline-flex items-center gap-1 rounded-md border border-brand-300/30 bg-brand-300/10 px-2 py-0.5 text-xs font-bold text-brand-200"><Trophy className="h-3 w-3" />{ordinal(entry.placement)}{entry.prizeCents ? `, ${formatCents(entry.prizeCents)}` : ""}</span> : null}
                             <StatusPill status={tournament.status} />
                           </div>
                         </Link>

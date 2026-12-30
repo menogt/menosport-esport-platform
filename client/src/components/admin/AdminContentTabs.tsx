@@ -27,12 +27,12 @@ export function AdminMediaTab() {
       <AdminTable columns={["Clip", "Kind", "Game", "Uploader", "Views", "Likes", "Visibility", "Uploaded", ""]} loading={media.isLoading} error={media.error?.message} empty={!media.data?.length} minWidth={1000}>
         {(media.data ?? []).map(asset => (
           <tr key={asset.id}>
-            <td><Link href={`/media/${asset.id}`} className="inline-flex items-center gap-3 text-white hover:text-lime-300"><span className="grid h-9 w-14 shrink-0 place-items-center overflow-hidden rounded-md bg-white/[0.06] text-[9px] text-white/40">{asset.thumbnailUrl ? <img src={asset.thumbnailUrl} alt="" className="h-full w-full object-cover" /> : "clip"}</span><span className="max-w-[260px] truncate">{asset.title}</span></Link> <IdChip>#{asset.id}</IdChip></td>
+            <td><Link href={`/media/${asset.id}`} className="inline-flex items-center gap-3 text-white hover:text-brand-300"><span className="grid h-9 w-14 shrink-0 place-items-center overflow-hidden rounded-md bg-white/[0.06] text-xs text-white/70">{asset.thumbnailUrl ? <img src={asset.thumbnailUrl} alt="" className="h-full w-full object-cover" /> : "clip"}</span><span className="max-w-[260px] truncate">{asset.title}</span></Link> <IdChip>#{asset.id}</IdChip></td>
             <td className="capitalize">{asset.kind ?? "highlight"}</td>
             <td>{asset.game ?? "—"}</td>
-            <td>{asset.uploader.name}{asset.uploader.handle && <span className="block font-mono text-[10px] text-white/35">{asset.uploader.handle}</span>}</td>
-            <td className="font-mono">{Number(asset.views ?? 0).toLocaleString()}</td>
-            <td className="font-mono">{Number(asset.likes ?? 0).toLocaleString()}</td>
+            <td>{asset.uploader.name}{asset.uploader.handle && <span className="block text-xs text-white/65">{asset.uploader.handle}</span>}</td>
+            <td className="">{Number(asset.views ?? 0).toLocaleString()}</td>
+            <td className="">{Number(asset.likes ?? 0).toLocaleString()}</td>
             <td>{asset.published === false ? <StatusPill status="disconnected" label="Hidden" /> : <StatusPill status="ready" label="Published" />}</td>
             <td className="whitespace-nowrap">{formatDateTime(asset.createdAt)}</td>
             <td className="text-right"><div className="flex justify-end gap-2"><Button size="sm" variant="outline" disabled={setPublishedMutation.isPending} onClick={() => setPublishedMutation.mutate({ mediaId: asset.id, published: asset.published === false })} className={ghostButton}>{asset.published === false ? <><Eye className="mr-1.5 h-3.5 w-3.5" />Publish</> : <><EyeOff className="mr-1.5 h-3.5 w-3.5" />Hide</>}</Button><Button size="sm" variant="outline" onClick={() => setRemoveTarget({ id: asset.id, label: asset.title })} className={dangerButton}><Trash2 className="h-3.5 w-3.5" /></Button></div></td>
@@ -63,14 +63,14 @@ export function AdminAnnouncementsTab() {
   const remove = trpc.admin.announcements.remove.useMutation({ onSuccess: () => { toast.success("Announcement removed"); setRemoveTarget(null); void utils.admin.announcements.list.invalidate(); }, onError: error => toast.error("Removal failed", { description: error.message }) });
 
   return (
-    <AdminSection title="Announcements" description="Platform-wide announcements notify every account; tournament-scoped ones reach registered teams only." action={<Button size="sm" onClick={() => setForm({ title: "", body: "", pinned: false, tournamentId: "" })} className="bg-lime-300 text-black hover:bg-lime-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New announcement</Button>}>
+    <AdminSection title="Announcements" description="Platform-wide announcements notify every account; tournament-scoped ones reach registered teams only." action={<Button size="sm" onClick={() => setForm({ title: "", body: "", pinned: false, tournamentId: "" })} className="bg-brand-300 text-ink hover:bg-brand-200"><Plus className="mr-1.5 h-3.5 w-3.5" />New announcement</Button>}>
       <AdminTable columns={["Announcement", "Scope", "Author", "Pinned", "Published", ""]} loading={announcements.isLoading} error={announcements.error?.message} empty={!announcements.data?.length} minWidth={900}>
         {(announcements.data ?? []).map(item => (
           <tr key={item.id} className="align-top">
-            <td className="whitespace-normal"><p className="text-white">{item.title}</p><p className="mt-1 max-w-[420px] text-xs leading-5 text-white/50">{item.body}</p></td>
-            <td>{item.tournament ? <Link href={`/tournaments/${item.tournament.id}`} className="hover:text-lime-300">{item.tournament.name}</Link> : <span className="inline-flex items-center gap-1.5 text-lime-200"><Megaphone className="h-3.5 w-3.5" />Platform-wide</span>}</td>
+            <td className="whitespace-normal"><p className="text-white">{item.title}</p><p className="mt-1 max-w-[420px] text-xs leading-5 text-white/70">{item.body}</p></td>
+            <td>{item.tournament ? <Link href={`/tournaments/${item.tournament.id}`} className="hover:text-brand-300">{item.tournament.name}</Link> : <span className="inline-flex items-center gap-1.5 text-brand-200"><Megaphone className="h-3.5 w-3.5" />Platform-wide</span>}</td>
             <td>{item.author.name}</td>
-            <td>{item.pinned ? <Pin className="h-4 w-4 text-lime-300" /> : <span className="text-white/30">—</span>}</td>
+            <td>{item.pinned ? <Pin className="h-4 w-4 text-brand-300" /> : <span className="text-white/65">—</span>}</td>
             <td className="whitespace-nowrap">{formatDateTime(item.createdAt)}</td>
             <td className="text-right"><Button size="sm" variant="outline" onClick={() => setRemoveTarget({ id: item.id, label: item.title })} className={dangerButton}><Trash2 className="h-3.5 w-3.5" /></Button></td>
           </tr>

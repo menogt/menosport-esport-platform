@@ -1,35 +1,40 @@
+import { lazy, Suspense } from "react";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import SmoothScrollProvider from "@/components/SmoothScrollProvider";
-import NotFound from "@/pages/NotFound";
-import BracketPage from "@/pages/BracketPage";
-import ClanDashboard from "@/pages/ClanDashboard";
-import ClanProfilePage from "@/pages/ClanProfilePage";
+import ScrollToTop from "@/components/ScrollToTop";
+import PublicLayout from "@/components/site/PublicLayout";
 import Home from "@/pages/Home";
-import MatchRoomPage from "@/pages/MatchRoomPage";
-import PlayerDashboard from "@/pages/PlayerDashboard";
-import ProfilePage from "@/pages/ProfilePage";
-import TeamDashboard from "@/pages/TeamDashboard";
-import TournamentCreatePage from "@/pages/TournamentCreatePage";
-import AdminDisputesPage from "@/pages/AdminDisputesPage";
-import LoginPage from "@/pages/LoginPage";
-import AuthCallbackPage from "@/pages/AuthCallbackPage";
-import ResetPasswordPage from "@/pages/ResetPasswordPage";
-import TournamentsPage from "@/pages/TournamentsPage";
-import TournamentDetailPage from "@/pages/TournamentDetailPage";
-import TeamsPage from "@/pages/TeamsPage";
-import TeamProfilePage from "@/pages/TeamProfilePage";
-import ClansPage from "@/pages/ClansPage";
-import GamesPage from "@/pages/GamesPage";
-import GameHubPage from "@/pages/GameHubPage";
-import MediaPage from "@/pages/MediaPage";
-import StorePage from "@/pages/StorePage";
-import SponsorsPage from "@/pages/SponsorsPage";
-import CommunityPage from "@/pages/CommunityPage";
-import AdminDashboardPage from "@/pages/AdminDashboardPage";
 import { Route, Switch } from "wouter";
 import ErrorBoundary from "./components/ErrorBoundary";
 import { ThemeProvider } from "./contexts/ThemeContext";
+
+// Each page loads on demand, so opening the homepage does not download the dashboards.
+const NotFound = lazy(() => import("@/pages/NotFound"));
+const BracketPage = lazy(() => import("@/pages/BracketPage"));
+const ClanDashboard = lazy(() => import("@/pages/ClanDashboard"));
+const ClanProfilePage = lazy(() => import("@/pages/ClanProfilePage"));
+const MatchRoomPage = lazy(() => import("@/pages/MatchRoomPage"));
+const PlayerDashboard = lazy(() => import("@/pages/PlayerDashboard"));
+const ProfilePage = lazy(() => import("@/pages/ProfilePage"));
+const TeamDashboard = lazy(() => import("@/pages/TeamDashboard"));
+const TournamentCreatePage = lazy(() => import("@/pages/TournamentCreatePage"));
+const AdminDisputesPage = lazy(() => import("@/pages/AdminDisputesPage"));
+const LoginPage = lazy(() => import("@/pages/LoginPage"));
+const AuthCallbackPage = lazy(() => import("@/pages/AuthCallbackPage"));
+const ResetPasswordPage = lazy(() => import("@/pages/ResetPasswordPage"));
+const TournamentsPage = lazy(() => import("@/pages/TournamentsPage"));
+const TournamentDetailPage = lazy(() => import("@/pages/TournamentDetailPage"));
+const TeamsPage = lazy(() => import("@/pages/TeamsPage"));
+const TeamProfilePage = lazy(() => import("@/pages/TeamProfilePage"));
+const ClansPage = lazy(() => import("@/pages/ClansPage"));
+const GamesPage = lazy(() => import("@/pages/GamesPage"));
+const GameHubPage = lazy(() => import("@/pages/GameHubPage"));
+const MediaPage = lazy(() => import("@/pages/MediaPage"));
+const StorePage = lazy(() => import("@/pages/StorePage"));
+const SponsorsPage = lazy(() => import("@/pages/SponsorsPage"));
+const CommunityPage = lazy(() => import("@/pages/CommunityPage"));
+const AdminDashboardPage = lazy(() => import("@/pages/AdminDashboardPage"));
 
 function Router() {
   return (
@@ -68,6 +73,10 @@ function Router() {
   );
 }
 
+function PageFallback() {
+  return <PublicLayout><div className="min-h-screen" aria-busy="true" /></PublicLayout>;
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -75,7 +84,10 @@ function App() {
         <SmoothScrollProvider>
           <TooltipProvider>
             <Toaster />
-            <Router />
+            <ScrollToTop />
+            <Suspense fallback={<PageFallback />}>
+              <Router />
+            </Suspense>
           </TooltipProvider>
         </SmoothScrollProvider>
       </ThemeProvider>

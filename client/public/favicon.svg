@@ -1,7 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <rect width="64" height="64" rx="14" fill="#0b0d0e"/>
-  <g transform="translate(32 32) rotate(45)">
-    <rect x="-18" y="-18" width="36" height="36" fill="none" stroke="#d8ff62" stroke-width="3"/>
-    <rect x="-7" y="-7" width="14" height="14" fill="#d8ff62"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Meno Arena">
+  <rect width="64" height="64" rx="10" fill="#fdb85b"/>
+  <path d="M14 52V17H50V52M32 17V38" fill="none" stroke="#001c14" stroke-width="9"/>
 </svg>

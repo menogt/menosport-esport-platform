@@ -56,7 +56,7 @@ export default function AdminDashboardPage() {
     <DashboardLayout>
       <div className="px-5 py-8 text-white sm:px-8 lg:px-12">
         <div className="mx-auto max-w-[1400px] space-y-8">
-          <PageHeading eyebrow="Admin console" title="Platform operations" description="Users, competition, commerce, and content across the whole arena. Every action here writes straight to production data." />
+          <PageHeading title="Platform operations" description="Users, competition, commerce, and content across the whole arena. Every action here writes straight to production data." />
           {user && user.role !== "admin" ? (
             <EmptyState
               icon={ShieldAlert}
@@ -67,7 +67,7 @@ export default function AdminDashboardPage() {
           ) : (
             <Tabs value={tab} onValueChange={selectTab} className="gap-6">
               <TabsList className="h-auto w-full flex-wrap justify-start gap-1 rounded-2xl border border-white/10 bg-white/[0.03] p-1">
-                {TABS.map(item => <TabsTrigger key={item.value} value={item.value} className="flex-none rounded-xl px-3.5 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-white/55 data-[state=active]:bg-lime-300 data-[state=active]:text-black data-[state=active]:shadow-none">{item.label}</TabsTrigger>)}
+                {TABS.map(item => <TabsTrigger key={item.value} value={item.value} className="flex-none rounded-xl px-3.5 py-2 text-xs text-white/65 data-[state=active]:bg-brand-300 data-[state=active]:text-ink data-[state=active]:shadow-none">{item.label}</TabsTrigger>)}
               </TabsList>
               {TABS.map(item => <TabsContent key={item.value} value={item.value} className="min-w-0"><item.component /></TabsContent>)}
             </Tabs>

@@ -94,27 +94,27 @@ export default function AuthCallbackPage() {
     <AuthShell>
       {status.state === "verifying" && (
         <div className="text-center sm:text-left">
-          <Loader2 className="h-8 w-8 animate-spin text-lime-300" />
-          <h2 className="mt-6 text-3xl font-semibold tracking-[-0.05em]">Verifying your link…</h2>
-          <p className="mt-3 text-sm leading-6 text-white/50">Hold on while we confirm the link and open your session.</p>
+          <Loader2 className="h-8 w-8 animate-spin text-brand-300" />
+          <h2 className="mt-6 text-3xl font-semibold">Verifying your link…</h2>
+          <p className="mt-3 text-sm leading-6 text-white/70">Hold on while we confirm the link and open your session.</p>
         </div>
       )}
       {status.state === "confirmed" && (
         <div>
-          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-lime-300/10 text-lime-300"><MailCheck className="h-6 w-6" /></span>
-          <h2 className="mt-6 text-3xl font-semibold tracking-[-0.05em]">You are in.</h2>
-          <p className="mt-3 text-sm leading-6 text-white/50">{status.email ? `${status.email} is confirmed and signed in.` : "Your session is ready."} Taking you to {next === "/dashboard/player" ? "your dashboard" : next}…</p>
-          <Button asChild className="mt-6 h-11 rounded-xl bg-lime-300 font-semibold text-black hover:bg-lime-200"><Link href={next}>Continue now</Link></Button>
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-brand-300/10 text-brand-300"><MailCheck className="h-6 w-6" /></span>
+          <h2 className="mt-6 text-3xl font-semibold">You are in.</h2>
+          <p className="mt-3 text-sm leading-6 text-white/70">{status.email ? `${status.email} is confirmed and signed in.` : "Your session is ready."} Taking you to {next === "/dashboard/player" ? "your dashboard" : next}…</p>
+          <Button asChild className="mt-6 h-11 rounded-xl bg-brand-300 font-semibold text-ink hover:bg-brand-200"><Link href={next}>Continue now</Link></Button>
         </div>
       )}
       {status.state === "failed" && (
         <div>
           <span className="grid h-12 w-12 place-items-center rounded-2xl bg-red-400/10 text-red-200"><CircleAlert className="h-6 w-6" /></span>
-          <h2 className="mt-6 text-3xl font-semibold tracking-[-0.05em]">This link did not work.</h2>
-          <p className="mt-3 text-sm leading-6 text-white/50">{status.message}</p>
-          <p className="mt-2 text-xs leading-5 text-white/35">Links are single-use and expire. If you already confirmed, just sign in. Otherwise request a fresh link from the sign-in page.</p>
+          <h2 className="mt-6 text-3xl font-semibold">This link did not work.</h2>
+          <p className="mt-3 text-sm leading-6 text-white/70">{status.message}</p>
+          <p className="mt-2 text-xs leading-5 text-white/65">Links are single-use and expire. If you already confirmed, just sign in. Otherwise request a fresh link from the sign-in page.</p>
           <div className="mt-6 flex flex-wrap gap-3">
-            <Button asChild className="h-11 rounded-xl bg-lime-300 font-semibold text-black hover:bg-lime-200"><Link href={loginHref(next)}>Go to sign in</Link></Button>
+            <Button asChild className="h-11 rounded-xl bg-brand-300 font-semibold text-ink hover:bg-brand-200"><Link href={loginHref(next)}>Go to sign in</Link></Button>
             <Button asChild variant="outline" className="h-11 rounded-xl border-white/15 bg-white/[0.03] text-white hover:bg-white/10"><Link href={loginHref(next, "magic")}>Email me a new link</Link></Button>
           </div>
         </div>

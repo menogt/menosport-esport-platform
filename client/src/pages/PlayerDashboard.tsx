@@ -54,7 +54,7 @@ function toMatchCard(match: DashboardMatch): MatchCardView {
     homeScore: match.scoreFor,
     awayScore: match.scoreAgainst,
     scheduledAt: match.scheduledAt,
-    roundLabel: `${BRACKET_LABELS[match.bracket] ?? match.bracket} · Round ${match.round} · Bo${match.bestOf}`,
+    roundLabel: `${BRACKET_LABELS[match.bracket] ?? match.bracket}, Round ${match.round}, Bo${match.bestOf}`,
     tournament: match.tournamentName ? { id: match.tournamentId, name: match.tournamentName, game: match.game ?? "" } : null,
     game: match.game,
     streamUrl: match.streamUrl,
@@ -131,13 +131,12 @@ export default function PlayerDashboard() {
           ) : (
             <>
               <PageHeading
-                eyebrow="Player dashboard"
-                title={<span>Welcome back, <span className="text-lime-300">{profile?.handle ?? "competitor"}</span>.</span>}
-                description={<span className="inline-flex flex-wrap items-center gap-2">{profileName && <span>{profileName}</span>}{profile?.region && <span className="font-mono text-[11px] uppercase tracking-[0.16em] text-white/45">{profile.region}</span>}{profile?.primaryGame && <span className="inline-flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.16em] text-white/45"><GameThumb game={profile.primaryGame} /> {profile.primaryGame}</span>}</span>}
+                title={<span>Welcome back, <span className="text-brand-300">{profile?.handle ?? "competitor"}</span>.</span>}
+                description={<span className="inline-flex flex-wrap items-center gap-2">{profileName && <span>{profileName}</span>}{profile?.region && <span className="text-xs text-white/70">{profile.region}</span>}{profile?.primaryGame && <span className="inline-flex items-center gap-1.5 text-xs text-white/70"><GameThumb game={profile.primaryGame} /> {profile.primaryGame}</span>}</span>}
                 action={
                   <div className="flex flex-wrap gap-2">
                     <Link href="/profile"><Button variant="outline" className="border-white/10 bg-white/[0.04] text-white hover:bg-white/[0.08]"><UserRound className="mr-2 h-4 w-4" />Edit profile</Button></Link>
-                    <Link href="/tournaments"><Button className="bg-lime-300 text-black hover:bg-lime-200">Find tournaments <ArrowUpRight className="ml-2 h-4 w-4" /></Button></Link>
+                    <Link href="/tournaments"><Button className="bg-brand-300 text-ink hover:bg-brand-200">Find tournaments <ArrowUpRight className="ml-2 h-4 w-4" /></Button></Link>
                   </div>
                 }
               />
@@ -155,7 +154,7 @@ export default function PlayerDashboard() {
                 <div className="space-y-6">
                   <Panel eyebrow="Registrations" title="Your tournament entries" action={<Link href="/tournaments" className="text-link text-xs text-white/70">Browse tournaments</Link>}>
                     {activeRegistrations.length === 0 ? (
-                      <EmptyState icon={Trophy} title="No active registrations" description="Register one of your teams for an open tournament to see check-in windows and seeds here." action={<Link href="/tournaments"><Button size="sm" className="bg-lime-300 text-black hover:bg-lime-200">Open tournaments</Button></Link>} />
+                      <EmptyState icon={Trophy} title="No active registrations" description="Register one of your teams for an open tournament to see check-in windows and seeds here." action={<Link href="/tournaments"><Button size="sm" className="bg-brand-300 text-ink hover:bg-brand-200">Open tournaments</Button></Link>} />
                     ) : (
                       <ul className="divide-y divide-white/[0.06]">
                         {activeRegistrations.map(item => {
@@ -166,11 +165,11 @@ export default function PlayerDashboard() {
                               <div className="flex min-w-0 items-center gap-3">
                                 <GameThumb game={tournament.game} size="md" />
                                 <div className="min-w-0">
-                                  <Link href={`/tournaments/${tournament.id}`} className="block truncate text-sm font-semibold text-white hover:text-lime-300">{tournament.name}</Link>
-                                  <p className="mt-1 flex flex-wrap items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">
-                                    <span>{FORMAT_LABELS[tournament.format] ?? tournament.format}</span><span>·</span><span>{formatDate(tournament.startsAt)}</span>
-                                    {item.team && <><span>·</span><span>{item.team.tag} {item.team.name}</span></>}
-                                    {item.seed != null && <><span>·</span><span>Seed {item.seed}</span></>}
+                                  <Link href={`/tournaments/${tournament.id}`} className="block truncate text-sm font-semibold text-white hover:text-brand-300">{tournament.name}</Link>
+                                  <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-white/70">
+                                    <span>{FORMAT_LABELS[tournament.format] ?? tournament.format}</span><span>{formatDate(tournament.startsAt)}</span>
+                                    {item.team && <><span>{item.team.tag} {item.team.name}</span></>}
+                                    {item.seed != null && <><span>Seed {item.seed}</span></>}
                                   </p>
                                 </div>
                               </div>
@@ -188,7 +187,7 @@ export default function PlayerDashboard() {
                                     className="h-10"
                                   />
                                 )}
-                                {windowOpen && !item.canCheckIn && item.status === "confirmed" && <span className="text-xs text-white/40">Only the captain or a manager can check in.</span>}
+                                {windowOpen && !item.canCheckIn && item.status === "confirmed" && <span className="text-xs text-white/70">Only the captain or a manager can check in.</span>}
                               </div>
                             </li>
                           );
@@ -212,7 +211,7 @@ export default function PlayerDashboard() {
                       <div className="space-y-3">
                         {results.map(match => (
                           <div key={match.id} className="flex items-center gap-3">
-                            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg font-mono text-xs font-bold ${match.won ? "bg-lime-300/15 text-lime-200" : "bg-red-400/10 text-red-200"}`}>{match.won ? "W" : "L"}</span>
+                            <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg text-xs font-bold ${match.won ? "bg-brand-300/15 text-brand-200" : "bg-red-400/10 text-red-200"}`}>{match.won ? "W" : "L"}</span>
                             <MatchCard match={toMatchCard(match)} compact className="flex-1" />
                           </div>
                         ))}
@@ -226,15 +225,15 @@ export default function PlayerDashboard() {
                     ) : (
                       <div className="overflow-x-auto">
                         <table className="w-full min-w-[640px] text-left text-sm">
-                          <thead className="font-mono text-[9px] uppercase tracking-[0.18em] text-white/40"><tr><th className="pb-3 pr-4 font-medium">Tournament</th><th className="pb-3 pr-4 font-medium">Team</th><th className="pb-3 pr-4 font-medium">Placement</th><th className="pb-3 pr-4 font-medium">Prize</th><th className="pb-3 font-medium">Payout</th></tr></thead>
+                          <thead className="text-xs text-white/70"><tr><th className="pb-3 pr-4 font-medium">Tournament</th><th className="pb-3 pr-4 font-medium">Team</th><th className="pb-3 pr-4 font-medium">Placement</th><th className="pb-3 pr-4 font-medium">Prize</th><th className="pb-3 font-medium">Payout</th></tr></thead>
                           <tbody className="divide-y divide-white/[0.06]">
                             {history.map(item => (
                               <tr key={item.id}>
-                                <td className="py-3 pr-4"><Link href={`/tournaments/${item.tournament!.id}`} className="inline-flex items-center gap-2 font-semibold text-white hover:text-lime-300"><GameThumb game={item.tournament!.game} /> {item.tournament!.name}</Link><p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/35">{formatDate(item.tournament!.startsAt)}</p></td>
+                                <td className="py-3 pr-4"><Link href={`/tournaments/${item.tournament!.id}`} className="inline-flex items-center gap-2 font-semibold text-white hover:text-brand-300"><GameThumb game={item.tournament!.game} /> {item.tournament!.name}</Link><p className="mt-1 text-xs text-white/65">{formatDate(item.tournament!.startsAt)}</p></td>
                                 <td className="py-3 pr-4 text-white/70">{item.team ? `${item.team.tag} ${item.team.name}` : "—"}</td>
-                                <td className="py-3 pr-4 font-mono text-white">{item.placement ? ordinal(item.placement) : "—"}</td>
-                                <td className="py-3 pr-4 font-mono text-white">{item.prizeCents ? formatCents(item.prizeCents) : "—"}</td>
-                                <td className="py-3">{item.payoutStatus ? <StatusPill status={item.payoutStatus} /> : <span className="text-white/30">—</span>}</td>
+                                <td className="py-3 pr-4 text-white">{item.placement ? ordinal(item.placement) : "—"}</td>
+                                <td className="py-3 pr-4 text-white">{item.prizeCents ? formatCents(item.prizeCents) : "—"}</td>
+                                <td className="py-3">{item.payoutStatus ? <StatusPill status={item.payoutStatus} /> : <span className="text-white/65">—</span>}</td>
                               </tr>
                             ))}
                           </tbody>
@@ -247,7 +246,7 @@ export default function PlayerDashboard() {
                 <div className="space-y-6">
                   <Panel eyebrow="Teams" title="Your rosters" action={<Link href="/dashboard/team" className="text-link text-xs text-white/70">Team operations</Link>}>
                     {teams.length === 0 ? (
-                      <EmptyState icon={Users} title="You are not on a team yet" description="Create a team or accept an invite to start competing." action={<Link href="/dashboard/team"><Button size="sm" className="bg-lime-300 text-black hover:bg-lime-200">Create a team</Button></Link>} />
+                      <EmptyState icon={Users} title="You are not on a team yet" description="Create a team or accept an invite to start competing." action={<Link href="/dashboard/team"><Button size="sm" className="bg-brand-300 text-ink hover:bg-brand-200">Create a team</Button></Link>} />
                     ) : (
                       <div className="space-y-3">{teams.map(team => <TeamCard key={team.id} team={team} />)}</div>
                     )}
@@ -255,11 +254,11 @@ export default function PlayerDashboard() {
 
                   <Panel eyebrow="Clan" title="Organisation" action={<Link href="/dashboard/clan" className="text-link text-xs text-white/70">Clan desk</Link>}>
                     {clan ? (
-                      <Link href={clan.id ? `/clans/${clan.id}` : "/dashboard/clan"} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-lime-300/40">
-                        <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] font-mono text-xs font-bold text-white/80">{clan.logoUrl ? <img src={clan.logoUrl} alt={clan.name} className="h-full w-full object-cover" /> : <Shield className="h-5 w-5 text-lime-300" />}</span>
+                      <Link href={clan.id ? `/clans/${clan.id}` : "/dashboard/clan"} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-4 transition-colors hover:border-brand-300/40">
+                        <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-2xl border border-white/10 bg-white/[0.06] text-xs font-bold text-white/80">{clan.logoUrl ? <img src={clan.logoUrl} alt={clan.name} className="h-full w-full object-cover" /> : <Shield className="h-5 w-5 text-brand-300" />}</span>
                         <div className="min-w-0 flex-1">
-                          <p className="flex items-center gap-2 font-display text-lg font-semibold tracking-[-0.03em] text-white"><span className="truncate">{clan.name}</span><ClanTagBadge clan={clan} link={false} /></p>
-                          <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-white/40">{clan.myRole ? `Your role: ${clan.myRole}` : "Affiliated through your team"}</p>
+                          <p className="flex items-center gap-2 font-display text-lg font-semibold text-white"><span className="truncate">{clan.name}</span><ClanTagBadge clan={clan} link={false} /></p>
+                          <p className="mt-1 text-xs text-white/70">{clan.myRole ? `Your role: ${clan.myRole}` : "Affiliated through your team"}</p>
                         </div>
                         <ArrowUpRight className="h-4 w-4 text-white/25" />
                       </Link>
@@ -268,7 +267,7 @@ export default function PlayerDashboard() {
                     )}
                   </Panel>
 
-                  <Panel eyebrow="Invites" title={<span>Pending invites{pendingInviteTotal > 0 && <span className="ml-2 rounded-full bg-lime-300 px-1.5 py-0.5 align-middle font-mono text-[9px] font-bold text-black">{pendingInviteTotal}</span>}</span>}>
+                  <Panel eyebrow="Invites" title={<span>Pending invites{pendingInviteTotal > 0 && <span className="ml-2 rounded-full bg-brand-300 px-1.5 py-0.5 align-middle text-xs font-bold text-ink">{pendingInviteTotal}</span>}</span>}>
                     {teamInvites.isLoading || clanInvites.isLoading ? (
                       <SkeletonBlock className="h-20" />
                     ) : inviteRows === 0 ? (
@@ -277,24 +276,24 @@ export default function PlayerDashboard() {
                       <ul className="space-y-3">
                         {teamInviteItems.map(invite => (
                           <li key={`team-${invite.id}`} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-lime-300">Team invite · {invite.role}</p>
+                            <p className="text-xs text-brand-300">Team invite, {invite.role}</p>
                             <p className="mt-1 text-sm font-semibold text-white">{invite.team ? `${invite.team.tag} ${invite.team.name}` : "Team"}</p>
-                            <p className="mt-0.5 text-xs text-white/45">From {invite.inviter?.name ?? "team manager"}{invite.team?.game ? ` · ${invite.team.game}` : ""}</p>
-                            {invite.message && <p className="mt-2 text-xs leading-5 text-white/60">“{invite.message}”</p>}
+                            <p className="mt-0.5 text-xs text-white/70">From {invite.inviter?.name ?? "team manager"}{invite.team?.game ? `, ${invite.team.game}` : ""}</p>
+                            {invite.message && <p className="mt-2 text-xs leading-5 text-white/70">“{invite.message}”</p>}
                             <div className="mt-3 flex gap-2">
-                              <Button size="sm" disabled={respondTeam.isPending} onClick={() => respondTeam.mutate({ inviteId: invite.id, accept: true })} className="bg-lime-300 text-black hover:bg-lime-200">Accept</Button>
+                              <Button size="sm" disabled={respondTeam.isPending} onClick={() => respondTeam.mutate({ inviteId: invite.id, accept: true })} className="bg-brand-300 text-ink hover:bg-brand-200">Accept</Button>
                               <Button size="sm" variant="outline" disabled={respondTeam.isPending} onClick={() => respondTeam.mutate({ inviteId: invite.id, accept: false })} className="border-white/10 bg-transparent text-white/70 hover:bg-white/[0.06]">Decline</Button>
                             </div>
                           </li>
                         ))}
                         {(clanInvites.data ?? []).map(invite => (
                           <li key={`clan-${invite.id}`} className="rounded-2xl border border-white/10 bg-white/[0.03] p-4">
-                            <p className="font-mono text-[9px] uppercase tracking-[0.18em] text-lime-300">{invite.kind === "team" || invite.kind === "team_request" ? "Clan invite for your team" : "Clan invite"} · {invite.role}</p>
+                            <p className="text-xs text-brand-300">{invite.kind === "team" || invite.kind === "team_request" ? "Clan invite for your team" : "Clan invite"}, {invite.role}</p>
                             <p className="mt-1 flex items-center gap-2 text-sm font-semibold text-white"><span>{invite.clan?.name ?? "Clan"}</span><ClanTagBadge clan={invite.clan} link={false} /></p>
-                            {invite.team && <p className="mt-0.5 text-xs text-white/45">For {invite.team.tag} {invite.team.name}</p>}
-                            {invite.message && <p className="mt-2 text-xs leading-5 text-white/60">“{invite.message}”</p>}
+                            {invite.team && <p className="mt-0.5 text-xs text-white/70">For {invite.team.tag} {invite.team.name}</p>}
+                            {invite.message && <p className="mt-2 text-xs leading-5 text-white/70">“{invite.message}”</p>}
                             <div className="mt-3 flex gap-2">
-                              <Button size="sm" disabled={respondClan.isPending} onClick={() => respondClan.mutate({ inviteId: invite.id, accept: true })} className="bg-lime-300 text-black hover:bg-lime-200">Accept</Button>
+                              <Button size="sm" disabled={respondClan.isPending} onClick={() => respondClan.mutate({ inviteId: invite.id, accept: true })} className="bg-brand-300 text-ink hover:bg-brand-200">Accept</Button>
                               <Button size="sm" variant="outline" disabled={respondClan.isPending} onClick={() => respondClan.mutate({ inviteId: invite.id, accept: false })} className="border-white/10 bg-transparent text-white/70 hover:bg-white/[0.06]">Decline</Button>
                             </div>
                           </li>
