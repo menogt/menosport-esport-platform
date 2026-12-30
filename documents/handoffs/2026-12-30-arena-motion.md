@@ -42,7 +42,7 @@ All effects are in `client/src/fx`:
 | `motion.ts` | Shared helpers: reduced motion, "run when seen", waiting for the intro or page change to finish |
 | `fx.css` | The styles for all of these |
 
-The intro is written directly in `client/index.html` so that it starts before the rest of the site has loaded. The clips are described in `client/public/clips/README.md`, including how to swap in your own recordings.
+The intro is written directly in `client/index.html` so that it starts before the rest of the site has loaded. For the same reason the build moves the stylesheet to the end of the page (`stylesAfterIntro` in `vite.config.ts`) and the fonts load without blocking. The clips are described in `client/public/clips/README.md`, including how to swap in your own recordings.
 
 Rules to keep:
 
@@ -58,7 +58,7 @@ Rules to keep:
 - Public pages on desktop and phone sizes: no errors, no sideways scrolling, also with reduced motion.
 - Brackets with 4, 8, 11, 16 and 32 teams, double elimination and round robin.
 - Register, check in, draw, victory, defeat, accept an invite, buy and follow, with the server's answers simulated.
-- On a 150 KB/s connection the intro starts after 4 seconds and is done after 8. On 60 KB/s it shortens itself.
+- On a 150 KB/s connection something is on screen after 0.6 seconds, the clips start after 3 and the intro is done after 7. On 60 KB/s it shortens itself.
 
 Not checked: a real sign-in with real data, and real phones. Both need a person.
 

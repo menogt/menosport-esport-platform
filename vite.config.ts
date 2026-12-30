@@ -153,7 +153,26 @@ function vitePluginManusDebugCollector(): Plugin {
 // useful inside the editor preview, so production builds leave it out.
 const manusRuntime: Plugin = { ...vitePluginManusRuntime(), apply: "serve" };
 
-const plugins = [react(), tailwindcss(), manusRuntime, vitePluginManusDebugCollector()];
+/**
+ * Moves the built stylesheet from the head to the end of the body. The intro has its own
+ * inline styles, so it can paint at once. The app's script still waits for the stylesheet.
+ */
+function stylesAfterIntro(): Plugin {
+  return {
+    name: "styles-after-intro",
+    apply: "build",
+    transformIndexHtml: {
+      order: "post",
+      handler(html) {
+        const links: string[] = [];
+        const rest = html.replace(/[ \t]*<link rel="stylesheet"[^>]*href="\/assets\/[^>]*>\r?\n?/g, link => (links.push(link.trim()), ""));
+        return rest.replace("</body>", `${links.join("\n")}\n</body>`);
+      },
+    },
+  };
+}
+
+const plugins = [react(), tailwindcss(), manusRuntime, vitePluginManusDebugCollector(), stylesAfterIntro()];
 
 export default defineConfig({
   plugins,

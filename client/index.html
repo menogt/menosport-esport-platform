@@ -8,7 +8,9 @@
     <meta name="theme-color" content="#002e23" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@600;700;800&family=Onest:wght@400;500;600;700&display=swap" />
+    <!-- Not render-blocking: the intro has to paint before the fonts have arrived. -->
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@600;700;800&family=Onest:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@600;700;800&family=Onest:wght@400;500;600;700&display=swap" /></noscript>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/logo.svg" />
     <meta property="og:title" content="Meno Arena | Esports tournaments" />
