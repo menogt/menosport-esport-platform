@@ -149,7 +149,11 @@ function vitePluginManusDebugCollector(): Plugin {
   };
 }
 
-const plugins = [react(), tailwindcss(), vitePluginManusRuntime(), vitePluginManusDebugCollector()];
+// The Manus editor runtime inlines about 360 KB of script into index.html. It is only
+// useful inside the editor preview, so production builds leave it out.
+const manusRuntime: Plugin = { ...vitePluginManusRuntime(), apply: "serve" };
+
+const plugins = [react(), tailwindcss(), manusRuntime, vitePluginManusDebugCollector()];
 
 export default defineConfig({
   plugins,

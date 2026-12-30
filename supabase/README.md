@@ -2,6 +2,20 @@
 
 The migration in `migrations/20260820000000_meno_arena.sql` creates the PostgreSQL domain foundation for Meno Arena. It includes player profiles, teams, clans, tournaments, registrations, matches, reports, disputes, notifications, media assets, indexes, timestamp triggers, Row Level Security policies, and Realtime publication entries for matches and notifications.
 
+## Migrations, in order
+
+Each file runs once in the Supabase **SQL Editor**, oldest first. The later ones can safely be run again.
+
+| File | What it does |
+| --- | --- |
+| `20260820000000_meno_arena.sql` | Core tables, read policies, realtime |
+| `20260820010000_phase4.sql` | Sponsors, store, integrations, analytics |
+| `20260910000000_phase5_platform.sql` | Invites, payments, payouts, media likes, storage buckets |
+| `20261216000000_realtime_and_handles.sql` | Dispute realtime, unique handles |
+| `20261230000000_lock_down_direct_writes.sql` | **Required.** Makes the server the only writer, and adds uniqueness rules for pending invites |
+
+The browser only reads. Every write goes through the server, which checks permissions and uses the service role key, so don't add insert, update or delete policies for `authenticated`.
+
 ## Apply it once
 
 Open the Supabase project dashboard for `dolihfxvdoiljwbbtlkr`, go to **SQL Editor**, create a new query, paste the complete migration file, and select **Run**. The project anon key cannot create tables, which is why this one-time dashboard action is required.

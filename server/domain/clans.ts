@@ -1,6 +1,6 @@
 import type { ClanRole } from "@shared/arena";
 import { gameSlugFor } from "@shared/games";
-import { badRequest, camel, camelRows, clean, db, fail, forbidden, hasDb, notFound } from "./_shared";
+import { badRequest, camel, camelRows, clean, db, fail, forbidden, hasDb, isDuplicate, notFound } from "./_shared";
 import {
   clanAccess, clansById, gameMatches, isAdmin, isoNow, memberCountsForTeams, requireClanManager, requireClanOwner, resolveUser, safeFilter, teamAccess, teamIdsForClans, teamsById,
   uniqueIds, userLabel, usersById, winRate, type ClanRow, type TeamRow, type Viewer,
@@ -15,6 +15,14 @@ export type ClanSort = "trophies" | "earnings" | "followers" | "region" | "newes
 
 const normalizeTag = (tag: string) => tag.trim().toUpperCase().slice(0, 8);
 const normalizeRegion = (region: string | null | undefined) => (clean(region)?.toUpperCase() ?? null);
+/** Clan pages and the directory look clans up by tag, so two clans can't share one. */
+async function assertTagFree(tag: string, exceptClanId?: number) {
+  let query = db().from("clans").select("id").eq("tag", tag);
+  if (exceptClanId) query = query.neq("id", exceptClanId);
+  const { data, error } = await query.limit(1);
+  if (error) fail(error, "Clan tag lookup failed");
+  if (data?.length) badRequest(`The tag ${tag} is already used by another clan. Try another one.`);
+}
 const clanHref = (clanId: number) => `/clans/${clanId}`;
 
 /** Normalises a legacy (drizzle / in-memory) clan row into the platform ClanRow shape. */
@@ -324,6 +332,7 @@ export async function createClan(viewer: Viewer, input: { name: string; tag: str
     owner_id: viewer.id, name: input.name.trim(), tag: normalizeTag(input.tag), region: normalizeRegion(input.region), bio: clean(input.bio), founded_year: input.foundedYear ?? null,
     socials: clean(input.socials), logo_url: clean(input.logoUrl), banner_url: clean(input.bannerUrl), social_links: input.socialLinks ?? {},
   };
+  await assertTagFree(row.tag);
   const { data, error } = await db().from("clans").insert(row).select().single();
   if (error) fail(error, "Clan creation failed");
   const membership = await db().from("clan_members").insert({ clan_id: data.id, user_id: viewer.id, role: "owner" });
@@ -336,7 +345,10 @@ export async function updateClan(viewer: Viewer, input: { clanId: number; name?:
   requireClanManager(access);
   const patch: Record<string, unknown> = {};
   if (input.name !== undefined) patch.name = input.name.trim();
-  if (input.tag !== undefined) patch.tag = normalizeTag(input.tag);
+  if (input.tag !== undefined) {
+    patch.tag = normalizeTag(input.tag);
+    if (patch.tag !== access.clan.tag) await assertTagFree(normalizeTag(input.tag), input.clanId);
+  }
   if (input.region !== undefined) patch.region = normalizeRegion(input.region);
   if (input.bio !== undefined) patch.bio = clean(input.bio);
   if (input.foundedYear !== undefined) patch.founded_year = input.foundedYear;
@@ -381,6 +393,7 @@ export async function inviteToClan(viewer: Viewer, input: { clanId: number; team
     if (pending.error) fail(pending.error, "Invite check failed");
     if (pending.data) badRequest("An invite for that team is already pending.");
     const { data, error } = await db().from("clan_invites").insert({ clan_id: input.clanId, team_id: input.teamId, invited_by: viewer.id, role: "member", message: clean(input.message) }).select().single();
+    if (isDuplicate(error)) badRequest("An invite for that team is already pending.");
     if (error) fail(error, "Invite creation failed");
     await notify({ userId: team.ownerId, kind: "clan_invite", title: `${access.clan.name} invited ${team.name}`, body: `${viewer.name ?? "A clan manager"} invited your team ${team.name} [${team.tag}] to join ${access.clan.name}.`, href: "/dashboard" });
     return camel(data);
@@ -396,6 +409,7 @@ export async function inviteToClan(viewer: Viewer, input: { clanId: number; team
   if (pending.error) fail(pending.error, "Invite check failed");
   if (pending.data) badRequest("An invite for that player is already pending.");
   const { data, error } = await db().from("clan_invites").insert({ clan_id: input.clanId, user_id: user.id, invited_by: viewer.id, role, message: clean(input.message) }).select().single();
+  if (isDuplicate(error)) badRequest("An invite for that player is already pending.");
   if (error) fail(error, "Invite creation failed");
   await notify({ userId: user.id, kind: "clan_invite", title: `Invite to join ${access.clan.name}`, body: `${viewer.name ?? "A clan manager"} invited you to join ${access.clan.name} as ${role}.`, href: "/dashboard" });
   return camel(data);
@@ -403,17 +417,22 @@ export async function inviteToClan(viewer: Viewer, input: { clanId: number; team
 
 async function decorateClanInvites(rows: Record<string, any>[]) {
   const invites = camelRows(rows);
-  const [clans, teams, users] = await Promise.all([
+  if (!invites.length) return [];
+  const [clans, teams, users, managers] = await Promise.all([
     clansById(invites.map(invite => invite.clanId)),
     teamsById(invites.map(invite => invite.teamId)),
     usersById(invites.flatMap(invite => [invite.invitedBy, invite.userId])),
+    db().from("clan_members").select("clan_id, user_id").in("clan_id", uniqueIds(invites.map(invite => invite.clanId))).in("role", ["owner", "manager"]),
   ]);
+  if (managers.error) fail(managers.error, "Clan staff lookup failed");
+  const manages = new Set((managers.data ?? []).map((row: any) => `${row.clan_id}:${row.user_id}`));
   return invites.map(invite => {
     const clan = clans.get(invite.clanId);
     const team = invite.teamId ? teams.get(invite.teamId) : null;
     const user = invite.userId ? users.get(invite.userId) : null;
     const inviter = users.get(invite.invitedBy);
-    const isRequest = Boolean(team && clan && inviter && inviter.id !== clan.ownerId && team.ownerId === inviter.id);
+    // Same rule as respondToClanInvite: raised by clan staff it is an invite, by anyone else a request to join.
+    const isRequest = Boolean(team && clan && clan.ownerId !== invite.invitedBy && !manages.has(`${clan.id}:${invite.invitedBy}`));
     return {
       ...invite,
       id: Number(invite.id), clanId: Number(invite.clanId), teamId: (invite.teamId ?? null) as number | null, userId: (invite.userId ?? null) as number | null, invitedBy: Number(invite.invitedBy),
@@ -429,7 +448,7 @@ async function decorateClanInvites(rows: Record<string, any>[]) {
 
 export async function listMyClanInvites(viewer: Viewer) {
   if (!hasDb()) return [];
-  const owned = await db().from("teams").select("id").eq("owner_id", viewer.id);
+  const owned = await db().from("teams").select("id").or(`owner_id.eq.${viewer.id},captain_id.eq.${viewer.id}`);
   if (owned.error) fail(owned.error, "Team lookup failed");
   const teamIds = (owned.data ?? []).map((row: any) => Number(row.id));
   const filter = teamIds.length ? `user_id.eq.${viewer.id},team_id.in.(${teamIds.join(",")})` : `user_id.eq.${viewer.id}`;
@@ -437,7 +456,7 @@ export async function listMyClanInvites(viewer: Viewer) {
   if (error) fail(error, "Invite lookup failed");
   // Team-join requests raised by the team itself are shown to the clan, not back to the requester.
   const invites = await decorateClanInvites(data ?? []);
-  return invites.filter(invite => invite.invitedBy !== viewer.id);
+  return invites.filter(invite => invite.invitedBy !== viewer.id && invite.kind !== "team_request");
 }
 
 export async function listClanInvites(viewer: Viewer, clanId: number) {
@@ -454,6 +473,15 @@ async function loadClanInvite(inviteId: number) {
   if (!data) notFound("Invite");
   return camel(data);
 }
+
+/** Atomic: only the first answer to a pending invite goes through. */
+async function answerClanInvite(inviteId: number, accept: boolean) {
+  const { data, error } = await db().from("clan_invites").update({ status: accept ? "accepted" : "declined", responded_at: isoNow() }).eq("id", inviteId).eq("status", "pending").select("id");
+  if (error) fail(error, "Invite update failed");
+  if (!data?.length) badRequest("This invite has already been handled.");
+}
+
+const reopenClanInvite = (inviteId: number) => db().from("clan_invites").update({ status: "pending", responded_at: null }).eq("id", inviteId);
 
 export async function respondToClanInvite(viewer: Viewer, input: { inviteId: number; accept: boolean }) {
   const invite = await loadClanInvite(input.inviteId);
@@ -477,11 +505,12 @@ export async function respondToClanInvite(viewer: Viewer, input: { inviteId: num
       const linked = await db().from("clan_teams").select("clan_id").eq("team_id", team.id).maybeSingle();
       if (linked.error) fail(linked.error, "Clan link lookup failed");
       if (linked.data) badRequest("That team already belongs to a clan.");
-      const { error } = await db().from("clan_teams").insert({ clan_id: clan.id, team_id: team.id });
-      if (error) fail(error, "Clan roster update failed");
     }
-    const { error } = await db().from("clan_invites").update({ status: input.accept ? "accepted" : "declined", responded_at: isoNow() }).eq("id", invite.id);
-    if (error) fail(error, "Invite update failed");
+    await answerClanInvite(invite.id, input.accept);
+    if (input.accept) {
+      const { error } = await db().from("clan_teams").insert({ clan_id: clan.id, team_id: team.id });
+      if (error) { await reopenClanInvite(invite.id); fail(error, "Clan roster update failed"); }
+    }
     const recipients = uniqueIds([clan.ownerId, team.ownerId, invite.invitedBy]).filter(id => id !== viewer.id);
     await notify(recipients.map(userId => ({
       userId, kind: "clan_roster" as const,
@@ -493,12 +522,11 @@ export async function respondToClanInvite(viewer: Viewer, input: { inviteId: num
   }
 
   if (invite.userId !== viewer.id) forbidden("This invite was not sent to you.");
+  await answerClanInvite(invite.id, input.accept);
   if (input.accept) {
-    const { error } = await db().from("clan_members").upsert({ clan_id: clan.id, user_id: viewer.id, role: invite.role }, { onConflict: "clan_id,user_id" });
-    if (error) fail(error, "Joining the clan failed");
+    const { error } = await db().from("clan_members").upsert({ clan_id: clan.id, user_id: viewer.id, role: invite.role }, { onConflict: "clan_id,user_id", ignoreDuplicates: true });
+    if (error) { await reopenClanInvite(invite.id); fail(error, "Joining the clan failed"); }
   }
-  const { error } = await db().from("clan_invites").update({ status: input.accept ? "accepted" : "declined", responded_at: isoNow() }).eq("id", invite.id);
-  if (error) fail(error, "Invite update failed");
   await notify({ userId: invite.invitedBy, kind: "clan_roster", title: input.accept ? `${viewer.name ?? "A player"} joined ${clan.name}` : `${viewer.name ?? "A player"} declined the clan invite`, body: input.accept ? `${viewer.name ?? "A player"} accepted the invite to ${clan.name} as ${invite.role}.` : `The invite to ${clan.name} was declined.`, href: clanHref(clan.id) });
   return { inviteId: invite.id, accepted: input.accept, clan: { id: clan.id, name: clan.name, tag: clan.tag }, team: null };
 }
@@ -525,11 +553,13 @@ export async function setClanMemberRole(viewer: Viewer, input: { clanId: number;
   return { success: true as const };
 }
 
+/** Managers can remove members; anyone but the owner can leave on their own. */
 export async function removeClanMember(viewer: Viewer, input: { clanId: number; userId: number }) {
   const access = await clanAccess(input.clanId, viewer);
-  requireClanManager(access);
-  if (input.userId === access.clan.ownerId) badRequest("The clan owner cannot be removed.");
-  if (!access.isOwner && !isAdmin(viewer)) {
+  const leaving = input.userId === viewer.id;
+  if (!leaving) requireClanManager(access);
+  if (input.userId === access.clan.ownerId) badRequest(leaving ? "You own this clan, so you can't leave it." : "The clan owner cannot be removed.");
+  if (!leaving && !access.isOwner && !isAdmin(viewer)) {
     const target = await db().from("clan_members").select("role").eq("clan_id", input.clanId).eq("user_id", input.userId).maybeSingle();
     if (target.error) fail(target.error, "Membership lookup failed");
     if (target.data?.role === "manager") forbidden("Only the clan owner can remove a manager.");
@@ -537,6 +567,10 @@ export async function removeClanMember(viewer: Viewer, input: { clanId: number; 
   const { data, error } = await db().from("clan_members").delete().eq("clan_id", input.clanId).eq("user_id", input.userId).select("user_id");
   if (error) fail(error, "Roster update failed");
   if (!data?.length) notFound("Clan member");
+  if (leaving) {
+    await notify({ userId: access.clan.ownerId, kind: "clan_roster", title: `${viewer.name ?? "A member"} left ${access.clan.name}`, body: `${viewer.name ?? "A member"} is no longer a member of ${access.clan.name}.`, href: clanHref(input.clanId) });
+    return { success: true as const };
+  }
   await notify({ userId: input.userId, kind: "clan_roster", title: `Removed from ${access.clan.name}`, body: `You are no longer a member of ${access.clan.name}.`, href: "/dashboard" });
   return { success: true as const };
 }

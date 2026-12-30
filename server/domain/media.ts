@@ -1,7 +1,7 @@
 import type { MediaKind } from "@shared/arena";
 import { gameSlugFor } from "@shared/games";
-import { camel, camelRows, clean, db, fail, forbidden, hasDb, notFound } from "./_shared";
-import { clansById, gameMatches, isAdmin, safeFilter, userLabel, usersById, type Viewer } from "./lookups";
+import { badRequest, camel, camelRows, clean, db, fail, forbidden, hasDb, notFound } from "./_shared";
+import { clanAccess, clansById, gameMatches, isAdmin, safeFilter, userLabel, usersById, type Viewer } from "./lookups";
 import { fallbackMedia } from "./seed";
 
 export type MediaSort = "latest" | "views" | "likes";
@@ -84,7 +84,11 @@ export async function getMedia(mediaId: number, viewer: Viewer | null) {
   return { ...asset!, liked };
 }
 
+const isWebUrl = (value: string) => /^https?:\/\//i.test(value.trim());
+
 export async function createMedia(viewer: Viewer, input: { title: string; description?: string; assetUrl: string; thumbnailUrl?: string; kind: MediaKind; game?: string; tags?: string[]; durationSeconds?: number; clanId?: number; tournamentId?: number }) {
+  if (!isWebUrl(input.assetUrl) || (input.thumbnailUrl && !isWebUrl(input.thumbnailUrl))) badRequest("Links must start with http:// or https://.");
+  if (input.clanId && !isAdmin(viewer) && !(await clanAccess(input.clanId, viewer)).isMember) forbidden("Only clan members can post for that clan.");
   const tags = Array.from(new Set((input.tags ?? []).map(tag => tag.trim().toLowerCase().replace(/^#/, "")).filter(Boolean))).slice(0, 12);
   const { data, error } = await db().from("media_assets").insert({
     uploaded_by: viewer.id, title: input.title.trim(), description: clean(input.description), asset_url: input.assetUrl.trim(), thumbnail_url: clean(input.thumbnailUrl),

@@ -49,7 +49,14 @@ export function snake(input: Record<string, unknown>): Record<string, unknown> {
   return result;
 }
 
-export function fail(error: { message: string } | null | undefined, context: string): never {
+/** Postgres unique-constraint violation: the row already exists, usually because two requests raced. */
+export const isDuplicate = (error: { code?: string } | null | undefined) => error?.code === "23505";
+
+export function fail(error: { message: string; code?: string } | null | undefined, context: string): never {
+  if (error?.code === "23503") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "That record is still used elsewhere, or no longer exists, so this can't be done." });
+  }
+  if (isDuplicate(error)) throw new TRPCError({ code: "CONFLICT", message: "That was already done a moment ago. Refresh the page." });
   throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: `[Supabase] ${context}: ${error?.message ?? "unknown error"}` });
 }
 

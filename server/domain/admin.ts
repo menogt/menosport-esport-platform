@@ -424,6 +424,11 @@ export async function listMatchesAdmin(input: { tournamentId?: number; status?: 
 }
 
 export async function setMatchStatus(input: { matchId: number; status: MatchStatus }) {
+  const { data: current, error: currentError } = await db().from("matches").select("status, winner_team_id").eq("id", input.matchId).maybeSingle();
+  if (currentError) fail(currentError, "Match lookup failed");
+  if (!current) notFound("Match");
+  if (input.status === "completed" && !current.winner_team_id) badRequest("A match needs a winner to be completed. Open a dispute on the match page and rule on it to set the result.");
+  if (input.status !== "completed" && current.status === "completed" && current.winner_team_id) badRequest("This result has already moved the bracket on, so the match can't be reopened. Regenerate the bracket to replay it.");
   const patch: Record<string, unknown> = { status: input.status };
   if (input.status === "completed") patch.completed_at = new Date().toISOString();
   const { data, error } = await db().from("matches").update(patch).eq("id", input.matchId).select().maybeSingle();

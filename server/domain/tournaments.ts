@@ -15,7 +15,7 @@ import {
   isAdmin, labelForMatch, listMatchRows, loadTournament, normalizeTournament, notifyTeams, planTournamentBracket, simulateBracket, toBracketLike, userTeamRoles,
   type Actor, type MatchRow, type MatchView, type TeamSummary, type TournamentRow,
 } from "./matches";
-import { badRequest, camel, camelRows, clean, db, fail, notFound } from "./_shared";
+import { badRequest, camel, camelRows, clean, db, fail, isDuplicate, notFound } from "./_shared";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -528,6 +528,12 @@ export async function setTournamentStatus(actor: Actor, tournamentId: number, st
   if (tournament.status === status) return tournament;
   if (!STATUS_FLOW[tournament.status].includes(status)) badRequest(`A ${tournament.status} tournament cannot move to ${status}.`);
 
+  if (status === "completed") {
+    // A double-elimination reset final stays empty when it isn't needed, so it doesn't count as unplayed.
+    const unplayed = (await listMatchRows(tournamentId)).filter(row => row.status !== "completed" && !(row.bracket === "grand_final" && row.round === 2 && row.homeTeamId === null));
+    if (unplayed.length) badRequest(`${unplayed.length} match${unplayed.length === 1 ? " is" : "es are"} still to be played. Finish the bracket first, or cancel the tournament.`);
+  }
+
   const values: Record<string, unknown> = { status };
   if (status === "checkin" && !tournament.checkinOpensAt) values.checkin_opens_at = new Date().toISOString();
   const { data, error } = await db().from("tournaments").update(values).eq("id", tournamentId).select().single();
@@ -542,10 +548,16 @@ export async function setTournamentStatus(actor: Actor, tournamentId: number, st
     }
   }
 
+  const refunded = status === "cancelled" && tournament.status !== "completed" && tournament.entryFeeCents > 0;
+  if (refunded) {
+    const refund = await db().from("payments").update({ status: "refunded" }).eq("tournament_id", tournamentId).eq("kind", "entry_fee").eq("status", "succeeded");
+    if (refund.error) fail(refund.error, "Entry fee refunds failed");
+  }
+
   const registeredTeams = await activeTeamIds(tournamentId);
   if (status === "checkin") await notifyTeams(registeredTeams, "checkin", `Check-in open — ${tournament.name}`, "Check in now to secure your slot in the bracket.", `/tournaments/${tournamentId}`);
   if (status === "live") await notifyTeams(registeredTeams, "tournament", `${tournament.name} is live`, "The tournament has started. Watch the bracket for your match times.", `/tournaments/${tournamentId}`);
-  if (status === "cancelled") await notifyTeams(registeredTeams, "tournament", `${tournament.name} was cancelled`, "The organizer cancelled this tournament.", `/tournaments/${tournamentId}`);
+  if (status === "cancelled") await notifyTeams(registeredTeams, "tournament", `${tournament.name} was cancelled`, refunded ? "The organizer cancelled this tournament. Your entry fee was refunded." : "The organizer cancelled this tournament.", `/tournaments/${tournamentId}`);
   return updated;
 }
 
@@ -564,6 +576,42 @@ async function loadRegistration(tournamentId: number, teamId: number): Promise<O
 async function withTeam(row: Omit<RegistrationView, "team">): Promise<RegistrationView> {
   const teams = await fetchTeamSummaries([row.teamId]);
   return { ...row, team: teams.get(row.teamId) ?? null };
+}
+
+type ExistingRegistration = Omit<RegistrationView, "team"> | null;
+
+/** Undo a slot taken by takeSlot(): a returning team goes back to withdrawn, a new one is removed. */
+async function releaseSlot(registrationId: number, existing: ExistingRegistration): Promise<void> {
+  const row = db().from("tournament_registrations");
+  const { error } = existing ? await row.update({ status: "withdrawn", payment_id: existing.paymentId }).eq("id", registrationId) : await row.delete().eq("id", registrationId);
+  if (error) fail(error, "Registration could not be undone");
+}
+
+/**
+ * Claim a place without ever going over capacity. Two teams can both see the last
+ * slot free, so each re-counts after claiming; if it's over, both step back and
+ * retry after a random pause, which lets exactly one of them through.
+ */
+async function takeSlot(actor: Actor, tournament: TournamentRow, teamId: number, existing: ExistingRegistration): Promise<Record<string, any>> {
+  const pause = (attempt: number) => new Promise(resolve => setTimeout(resolve, (0.25 + Math.random()) * 200 * attempt));
+  for (let attempt = 1; attempt <= 6; attempt++) {
+    // Full can be momentary while two racing teams step back, so look again before turning anyone away.
+    if ((await activeTeamIds(tournament.id)).length >= tournament.maxTeams) {
+      if (attempt >= 3) break;
+      await pause(attempt);
+      continue;
+    }
+    const values = { status: "confirmed", registered_by: actor.id, accepted_rules_at: new Date().toISOString(), payment_id: null, checked_in_at: null, seed: null };
+    const { data, error } = existing
+      ? await db().from("tournament_registrations").update(values).eq("id", existing.id).eq("status", "withdrawn").select().maybeSingle()
+      : await db().from("tournament_registrations").insert({ ...values, tournament_id: tournament.id, team_id: teamId }).select().single();
+    if (isDuplicate(error) || (!error && !data)) badRequest("This team is already registered.");
+    if (error) fail(error, "Registration failed");
+    if ((await activeTeamIds(tournament.id)).length <= tournament.maxTeams) return data as Record<string, any>;
+    await releaseSlot(Number(data!.id), existing);
+    await pause(attempt);
+  }
+  return badRequest("This tournament is full.");
 }
 
 export async function registerTeam(actor: Actor, input: { tournamentId: number; teamId: number }): Promise<RegistrationView> {
@@ -586,25 +634,22 @@ export async function registerTeam(actor: Actor, input: { tournamentId: number; 
   const existing = await loadRegistration(input.tournamentId, input.teamId);
   if (existing && existing.status !== "withdrawn") badRequest("This team is already registered.");
 
-  const { count: taken } = await client.from("tournament_registrations").select("id", { count: "exact", head: true }).eq("tournament_id", input.tournamentId).in("status", ACTIVE_REGISTRATION);
-  if ((taken ?? 0) >= tournament.maxTeams) badRequest("This tournament is full.");
+  // Take the slot first and charge second, so a double click can never pay twice.
+  let registration = await takeSlot(actor, tournament, input.teamId, existing);
 
-  let paymentId: number | null = null;
   if (tournament.entryFeeCents > 0) {
     const { data: payment, error: paymentError } = await client.from("payments").insert({ user_id: actor.id, kind: "entry_fee", tournament_id: tournament.id, team_id: input.teamId, amount_cents: tournament.entryFeeCents, currency: "USD", status: "succeeded", provider: "sandbox", reference: `sbx_${Math.random().toString(36).slice(2, 12)}` }).select("id").single();
-    if (paymentError) fail(paymentError, "Entry fee payment failed");
-    paymentId = Number(payment.id);
+    if (paymentError) {
+      await releaseSlot(Number(registration.id), existing);
+      fail(paymentError, "Entry fee payment failed");
+    }
+    const linked = await client.from("tournament_registrations").update({ payment_id: Number(payment.id) }).eq("id", registration.id).select().single();
+    if (linked.error) fail(linked.error, "Registration failed");
+    registration = linked.data;
   }
 
-  const now = new Date().toISOString();
-  const values = { status: "confirmed", registered_by: actor.id, accepted_rules_at: now, payment_id: paymentId, checked_in_at: null, seed: null };
-  const result = existing
-    ? await client.from("tournament_registrations").update(values).eq("id", existing.id).select().single()
-    : await client.from("tournament_registrations").insert({ ...values, tournament_id: input.tournamentId, team_id: input.teamId }).select().single();
-  if (result.error) fail(result.error, "Registration failed");
-
   await notifyTeams([input.teamId], "tournament", `Registered — ${tournament.name}`, tournament.entryFeeCents > 0 ? `Your team is confirmed. Entry fee paid in the sandbox. Check-in opens before the bracket is published.` : `Your team is confirmed. Check-in opens before the bracket is published.`, `/tournaments/${tournament.id}`);
-  return withTeam(camel(result.data));
+  return withTeam(camel(registration));
 }
 
 export async function withdrawTeam(actor: Actor, input: { tournamentId: number; teamId: number }): Promise<RegistrationView> {

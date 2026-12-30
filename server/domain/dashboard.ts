@@ -1,6 +1,7 @@
 import { gameSlugFor } from "@shared/games";
-import { camel, camelRows, clean, db, fail, hasDb } from "./_shared";
-import { clanLinksForTeams, clansById, teamsById, tournamentsById, uniqueIds, winRate, type ClanSummary, type Viewer } from "./lookups";
+import { badRequest, camel, camelRows, clean, db, fail, hasDb, isDuplicate } from "./_shared";
+import { listMyClanInvites } from "./clans";
+import { clanLinksForTeams, clansById, teamsById, teamInviteFilter, tournamentsById, uniqueIds, winRate, type ClanSummary, type Viewer } from "./lookups";
 import { listNotifications, unreadCount } from "./notifications";
 import { legacyTeamRow, listMyTeamsDb, presentTeam, type MyTeam, type MyTeamRole } from "./teams";
 import { getPlayerDashboard, updatePlayerProfile } from "../db";
@@ -57,7 +58,6 @@ export async function playerDashboard(viewer: Viewer) {
 
   const teamIds = teams.map(team => team.id);
   const teamById = new Map(teams.map(team => [team.id, team]));
-  const ownedTeamIds = teams.filter(team => team.ownerId === viewer.id).map(team => team.id);
   const teamFilter = teamIds.length ? `home_team_id.in.(${teamIds.join(",")}),away_team_id.in.(${teamIds.join(",")})` : null;
 
   const [registrationsResult, upcomingResult, completedResult, payoutsResult, clanMembership, teamInvites, clanInvites, unread, latest] = await Promise.all([
@@ -66,12 +66,12 @@ export async function playerDashboard(viewer: Viewer) {
     teamFilter ? db().from("matches").select("*").or(teamFilter).eq("status", "completed").order("completed_at", { ascending: false, nullsFirst: false }).order("updated_at", { ascending: false }).limit(8) : Promise.resolve({ data: [], error: null }),
     teamIds.length ? db().from("prize_payouts").select("*").in("team_id", teamIds) : Promise.resolve({ data: [], error: null }),
     db().from("clan_members").select("clan_id, role").eq("user_id", viewer.id).order("joined_at", { ascending: true }).limit(1).maybeSingle(),
-    db().from("team_invites").select("id", { count: "exact", head: true }).eq("status", "pending").or(viewer.email ? `invited_user_id.eq.${viewer.id},invited_email.ilike.${viewer.email.replace(/[,()]/g, "")}` : `invited_user_id.eq.${viewer.id}`),
-    db().from("clan_invites").select("id, invited_by", { count: "exact" }).eq("status", "pending").or(ownedTeamIds.length ? `user_id.eq.${viewer.id},team_id.in.(${ownedTeamIds.join(",")})` : `user_id.eq.${viewer.id}`),
+    db().from("team_invites").select("id", { count: "exact", head: true }).eq("status", "pending").or(teamInviteFilter(viewer)),
+    listMyClanInvites(viewer),
     unreadCount(viewer.id),
     listNotifications(viewer.id, 5),
   ]);
-  for (const result of [registrationsResult, upcomingResult, completedResult, payoutsResult, clanMembership, teamInvites, clanInvites]) {
+  for (const result of [registrationsResult, upcomingResult, completedResult, payoutsResult, clanMembership, teamInvites]) {
     if (result.error) fail(result.error, "Dashboard query failed");
   }
 
@@ -146,7 +146,6 @@ export async function playerDashboard(viewer: Viewer) {
   const wins = profile.wins || recentResults.filter(match => match.won).length;
   const losses = profile.losses || recentResults.filter(match => !match.won).length;
   const titles = payouts.filter(row => row.placement === 1).length;
-  const clanInviteCount = (clanInvites.data ?? []).filter((row: any) => Number(row.invited_by) !== viewer.id).length;
 
   return {
     profile,
@@ -157,7 +156,7 @@ export async function playerDashboard(viewer: Viewer) {
     upcomingMatches,
     recentResults,
     tournamentHistory,
-    pendingInvites: { team: teamInvites.count ?? 0, clan: clanInviteCount },
+    pendingInvites: { team: teamInvites.count ?? 0, clan: clanInvites.length },
     notifications: { unread, latest },
     // Legacy keys kept for older client surfaces.
     tournaments: Array.from(tournaments.values()).slice(0, 6),
@@ -185,6 +184,7 @@ export async function updateProfile(viewer: Viewer, input: { handle: string; bio
   if (input.bannerUrl !== undefined) row.banner_url = clean(input.bannerUrl);
   if (input.socials !== undefined) row.socials = { ...((existing.data?.socials as Record<string, string> | null) ?? {}), ...input.socials };
   const { data, error } = await db().from("player_profiles").upsert(row, { onConflict: "user_id" }).select().single();
+  if (isDuplicate(error)) badRequest(`The handle ${row.handle} is already taken. Try another one.`);
   if (error) fail(error, "Profile update failed");
   if (input.avatarUrl !== undefined) {
     const user = await db().from("users").update({ avatar_url: clean(input.avatarUrl) }).eq("id", viewer.id);

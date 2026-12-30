@@ -14,6 +14,14 @@ export const uniqueIds = (ids: Iterable<number | null | undefined>) => Array.fro
 /** Strips characters that would break a PostgREST `or()` / `ilike` filter string. */
 export const safeFilter = (value: string) => value.replace(/[,()%\\]/g, " ").trim();
 
+const quoted = (value: string) => `"${value.replace(/[\\"]/g, "\\$&")}"`;
+
+/** `or()` filter for team invites addressed to this user, by account or by an e-mail invited before they signed up. */
+export function teamInviteFilter(viewer: Viewer): string {
+  const email = viewer.email?.trim().toLowerCase();
+  return email ? `invited_user_id.eq.${viewer.id},invited_email.eq.${quoted(email)}` : `invited_user_id.eq.${viewer.id}`;
+}
+
 export type UserSummary = {
   id: number; name: string | null; email: string | null; avatarUrl: string | null; handle: string | null;
   region: string | null; primaryGame: string | null; wins: number; losses: number; role: string;
@@ -50,13 +58,13 @@ export async function resolveUser(target: { userId?: number; handle?: string; em
     return data ? { id: Number(data.id), name: data.name as string | null, email: data.email as string | null } : null;
   }
   if (target.handle) {
-    const { data, error } = await db().from("player_profiles").select("user_id, handle").ilike("handle", safeFilter(target.handle)).limit(1).maybeSingle();
+    const { data, error } = await db().from("player_profiles").select("user_id, handle").eq("handle", target.handle.trim().replace(/^@/, "").toUpperCase()).maybeSingle();
     if (error) fail(error, "Handle lookup failed");
     if (!data) return null;
     return resolveUser({ userId: Number(data.user_id) });
   }
   if (target.email) {
-    const { data, error } = await db().from("users").select("id, name, email").ilike("email", safeFilter(target.email)).limit(1).maybeSingle();
+    const { data, error } = await db().from("users").select("id, name, email").eq("email", target.email.trim().toLowerCase()).limit(1).maybeSingle();
     if (error) fail(error, "Email lookup failed");
     return data ? { id: Number(data.id), name: data.name as string | null, email: data.email as string | null } : null;
   }

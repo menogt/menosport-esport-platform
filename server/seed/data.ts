@@ -125,5 +125,3 @@ export const seedStreamSchedule = [
   { startsAt: day(0, 20), game: "Mobile Legends: Bang Bang", match: "Orbit Syndicate vs Haven House", channel: "orbitbroadcast", status: "up-next" as const },
   { startsAt: day(1, 18), game: "Free Fire", match: "Nox Division vs Orbit Syndicate", channel: "nightfallgg", status: "scheduled" as const },
 ];
-
-export const DEMO_PASSWORD = "MenoArena!2026";

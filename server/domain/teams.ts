@@ -1,9 +1,9 @@
 import type { TeamRole } from "@shared/arena";
 import { gameSlugFor } from "@shared/games";
-import { badRequest, camel, camelRows, clean, db, fail, forbidden, hasDb, notFound } from "./_shared";
+import { badRequest, camel, camelRows, clean, db, fail, forbidden, hasDb, isDuplicate, notFound } from "./_shared";
 import {
   clanAccess, clanLinksForTeams, gameMatches, isAdmin, isoNow, memberCountsForTeams, requireTeamLead, requireTeamManager, resolveUser, safeFilter,
-  teamAccess, teamsById, tournamentsById, uniqueIds, userLabel, usersById, winRate, type ClanSummary, type TeamRow, type Viewer,
+  teamAccess, teamInviteFilter, teamsById, tournamentsById, uniqueIds, userLabel, usersById, winRate, type ClanSummary, type TeamRow, type Viewer,
 } from "./lookups";
 import { notify } from "./notifications";
 import { fallbackAchievements, fallbackTeamRoster, fallbackTeams, fallbackTournaments } from "./seed";
@@ -247,8 +247,8 @@ export async function inviteToTeam(viewer: Viewer, input: { teamId: number; emai
   }
 
   let pending = db().from("team_invites").select("id").eq("team_id", input.teamId).eq("status", "pending");
-  pending = resolved ? pending.eq("invited_user_id", resolved.id) : pending.ilike("invited_email", safeFilter(email ?? ""));
-  const pendingResult = await pending.maybeSingle();
+  pending = resolved ? pending.eq("invited_user_id", resolved.id) : pending.eq("invited_email", (email ?? "").toLowerCase());
+  const pendingResult = await pending.limit(1).maybeSingle();
   if (pendingResult.error) fail(pendingResult.error, "Invite check failed");
   if (pendingResult.data) badRequest("An invite is already pending for that player.");
 
@@ -256,6 +256,7 @@ export async function inviteToTeam(viewer: Viewer, input: { teamId: number; emai
     team_id: input.teamId, invited_user_id: resolved?.id ?? null, invited_email: resolved ? null : email?.toLowerCase() ?? null,
     invited_by: viewer.id, role, message: clean(input.message),
   }).select().single();
+  if (isDuplicate(error)) badRequest("An invite is already pending for that player.");
   if (error) fail(error, "Invite creation failed");
 
   if (resolved) {
@@ -286,9 +287,7 @@ async function decorateInvites(rows: Record<string, any>[]) {
 
 export async function listMyTeamInvites(viewer: Viewer) {
   if (!hasDb()) return [];
-  const email = clean(viewer.email);
-  const filter = email ? `invited_user_id.eq.${viewer.id},invited_email.ilike.${safeFilter(email)}` : `invited_user_id.eq.${viewer.id}`;
-  const { data, error } = await db().from("team_invites").select("*").eq("status", "pending").or(filter).order("created_at", { ascending: false });
+  const { data, error } = await db().from("team_invites").select("*").eq("status", "pending").or(teamInviteFilter(viewer)).order("created_at", { ascending: false });
   if (error) fail(error, "Invite lookup failed");
   return decorateInvites(data ?? []);
 }
@@ -317,13 +316,21 @@ export async function respondToTeamInvite(viewer: Viewer, input: { inviteId: num
 
   const team = (await teamsById([invite.teamId])).get(invite.teamId);
   if (!team) notFound("Team");
-  if (input.accept) {
-    if (team.lineupLockedAt) badRequest("The team lineup is currently locked. Ask the captain to unlock it first.");
-    const membership = await db().from("team_members").upsert({ team_id: team.id, user_id: viewer.id, role: invite.role }, { onConflict: "team_id,user_id" });
-    if (membership.error) fail(membership.error, "Joining the team failed");
-  }
-  const { data, error } = await db().from("team_invites").update({ status: input.accept ? "accepted" : "declined", responded_at: isoNow(), invited_user_id: invite.invitedUserId ?? viewer.id, invited_email: invite.invitedUserId ? invite.invitedEmail : null }).eq("id", invite.id).select().single();
+  if (input.accept && team.lineupLockedAt) badRequest("The team lineup is currently locked. Ask the captain to unlock it first.");
+  const { data, error } = await db().from("team_invites").update({ status: input.accept ? "accepted" : "declined", responded_at: isoNow(), invited_user_id: invite.invitedUserId ?? viewer.id, invited_email: invite.invitedUserId ? invite.invitedEmail : null })
+    .eq("id", invite.id).eq("status", "pending").select().maybeSingle();
   if (error) fail(error, "Invite update failed");
+  // The status filter makes answering atomic: a double click or a second device finds nothing left to answer.
+  if (!data) badRequest("This invite has already been handled.");
+  if (input.accept) {
+    const joinsAsCaptain = invite.role === "captain";
+    const membership = await db().from("team_members").upsert({ team_id: team.id, user_id: viewer.id, role: joinsAsCaptain ? "player" : invite.role }, { onConflict: "team_id,user_id", ignoreDuplicates: true });
+    if (membership.error) {
+      await db().from("team_invites").update({ status: "pending", responded_at: null }).eq("id", invite.id);
+      fail(membership.error, "Joining the team failed");
+    }
+    if (joinsAsCaptain) await makeCaptain(team, viewer.id);
+  }
 
   await notify({ userId: invite.invitedBy, kind: "team", title: input.accept ? `${viewer.name ?? "A player"} joined ${team.name}` : `${viewer.name ?? "A player"} declined your invite`, body: input.accept ? `${viewer.name ?? "A player"} accepted the invite to ${team.name} as ${invite.role}.` : `The invite to ${team.name} was declined.`, href: teamHref(team.id) });
   return { ...camel(data), team: { id: team.id, name: team.name, tag: team.tag } };
@@ -339,17 +346,30 @@ export async function revokeTeamInvite(viewer: Viewer, inviteId: number) {
   return { success: true as const };
 }
 
+/** A team has one captain: hand the armband over and put the previous captain back to player. */
+async function makeCaptain(team: TeamRow, userId: number) {
+  const update = await db().from("teams").update({ captain_id: userId }).eq("id", team.id);
+  if (update.error) fail(update.error, "Captain transfer failed");
+  const demote = await db().from("team_members").update({ role: "player" }).eq("team_id", team.id).eq("role", "captain").neq("user_id", userId);
+  if (demote.error) fail(demote.error, "Captain demotion failed");
+  const promote = await db().from("team_members").upsert({ team_id: team.id, user_id: userId, role: "captain" }, { onConflict: "team_id,user_id" });
+  if (promote.error) fail(promote.error, "Captain promotion failed");
+}
+
+/** Leads can remove players; anyone but the owner can take themselves off the roster. */
 export async function removeTeamMember(viewer: Viewer, input: { teamId: number; userId: number }) {
   const access = await teamAccess(input.teamId, viewer);
-  requireTeamLead(access);
-  if (input.userId === access.team.ownerId) badRequest("The team owner cannot be removed.");
+  const leaving = input.userId === viewer.id;
+  if (!leaving) requireTeamLead(access);
+  if (input.userId === access.team.ownerId) badRequest(leaving ? "You own this team, so you can't leave it." : "The team owner cannot be removed.");
   if (access.team.lineupLockedAt && !isAdmin(viewer)) badRequest("The lineup is locked. Unlock it before changing the roster.");
   const { data, error } = await db().from("team_members").delete().eq("team_id", input.teamId).eq("user_id", input.userId).select("user_id");
   if (error) fail(error, "Roster update failed");
   if (!data?.length) notFound("Team member");
-  if (access.team.captainId === input.userId) {
-    const reset = await db().from("teams").update({ captain_id: access.team.ownerId }).eq("id", input.teamId);
-    if (reset.error) fail(reset.error, "Captain reset failed");
+  if (access.team.captainId === input.userId) await makeCaptain(access.team, access.team.ownerId);
+  if (leaving) {
+    await notify({ userId: access.team.ownerId, kind: "team", title: `${viewer.name ?? "A player"} left ${access.team.name}`, body: `${viewer.name ?? "A player"} is no longer on the ${access.team.name} roster.`, href: teamHref(input.teamId) });
+    return { success: true as const };
   }
   await notify({ userId: input.userId, kind: "team", title: `Removed from ${access.team.name}`, body: `You are no longer on the ${access.team.name} roster.`, href: "/dashboard" });
   return { success: true as const };
@@ -361,15 +381,7 @@ export async function transferCaptain(viewer: Viewer, input: { teamId: number; u
   const target = await db().from("team_members").select("user_id, role").eq("team_id", input.teamId).eq("user_id", input.userId).maybeSingle();
   if (target.error) fail(target.error, "Membership lookup failed");
   if (!target.data && input.userId !== access.team.ownerId) badRequest("The new captain must already be on the roster.");
-  const previousCaptain = access.team.captainId;
-  const update = await db().from("teams").update({ captain_id: input.userId }).eq("id", input.teamId);
-  if (update.error) fail(update.error, "Captain transfer failed");
-  if (previousCaptain && previousCaptain !== input.userId) {
-    const demote = await db().from("team_members").update({ role: "player" }).eq("team_id", input.teamId).eq("user_id", previousCaptain).eq("role", "captain");
-    if (demote.error) fail(demote.error, "Captain demotion failed");
-  }
-  const promote = await db().from("team_members").upsert({ team_id: input.teamId, user_id: input.userId, role: "captain" }, { onConflict: "team_id,user_id" });
-  if (promote.error) fail(promote.error, "Captain promotion failed");
+  await makeCaptain(access.team, input.userId);
   await notify({ userId: input.userId, kind: "team", title: `You are now captain of ${access.team.name}`, body: `${viewer.name ?? "The team owner"} transferred the captaincy to you.`, href: teamHref(input.teamId) });
   return { success: true as const, captainId: input.userId };
 }
@@ -412,8 +424,9 @@ export async function linkTeamToClan(viewer: Viewer, input: { teamId: number; cl
   if (pending.error) fail(pending.error, "Clan request lookup failed");
   if (pending.data) badRequest("A request to join this clan is already pending.");
   const { error } = await db().from("clan_invites").insert({ clan_id: input.clanId, team_id: input.teamId, invited_by: viewer.id, role: "member", message: `${access.team.name} requested to join ${clan.clan.name}.` });
+  if (isDuplicate(error)) badRequest("A request to join this clan is already pending.");
   if (error) fail(error, "Clan request failed");
-  await notify({ userId: clan.clan.ownerId, kind: "clan_invite", title: `${access.team.name} wants to join ${clan.clan.name}`, body: `${viewer.name ?? "A team manager"} requested to add ${access.team.name} [${access.team.tag}] to your clan.`, href: `/clans/${clan.clan.id}` });
+  await notify({ userId: clan.clan.ownerId, kind: "clan_invite", title: `${access.team.name} wants to join ${clan.clan.name}`, body: `${viewer.name ?? "A team manager"} requested to add ${access.team.name} [${access.team.tag}] to your clan.`, href: "/dashboard/clan" });
   return { linked: false as const, requested: true as const, clan: { id: clan.clan.id, name: clan.clan.name, tag: clan.clan.tag } };
 }
 

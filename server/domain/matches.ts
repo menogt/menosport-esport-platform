@@ -12,7 +12,7 @@ import { ordinal } from "@shared/arena";
 import { advanceMatch, computePlacements, planBracket, roundLabel, type AdvanceResult, type BracketMatchLike, type PlannedMatch } from "./bracket";
 import { notify } from "./notifications";
 import { computePrizeBreakdown, type PrizeBreakdown } from "./prizes";
-import { badRequest, camel, camelRows, clean, db, fail, forbidden, notFound, snake } from "./_shared";
+import { badRequest, camel, camelRows, clean, db, fail, forbidden, isDuplicate, notFound, snake } from "./_shared";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -573,8 +573,10 @@ export async function finalizeMatchResult(input: FinalizeInput): Promise<Finaliz
   await bumpTeamRecord(input.winnerTeamId, "wins");
   await bumpTeamRecord(loserTeamId, "losses");
 
-  const placements = result.champion ? await completeTournament(tournament, result.matches) : [];
-  return { matchId: match.id, winnerTeamId: input.winnerTeamId, champion: result.champion, resetRequired: result.resetRequired, tournamentCompleted: Boolean(result.champion), placements };
+  // Knockouts end with a champion; a round robin ends when its last match does. Swiss waits for the organizer to pair or finish.
+  const finished = Boolean(result.champion) || (tournament.format === "round_robin" && result.matches.every(row => row.status === "completed"));
+  const placements = finished ? await completeTournament(tournament, result.matches) : [];
+  return { matchId: match.id, winnerTeamId: input.winnerTeamId, champion: result.champion ?? placements[0]?.teamId ?? null, resetRequired: result.resetRequired, tournamentCompleted: finished, placements };
 }
 
 // ---------------------------------------------------------------------------
@@ -644,6 +646,21 @@ function scoresFor(match: MatchRow, teamId: number, scoreFor: number, scoreAgain
   return teamId === match.homeTeamId ? { homeScore: scoreFor, awayScore: scoreAgainst } : { homeScore: scoreAgainst, awayScore: scoreFor };
 }
 
+/** A best-of series ends the moment one side has the majority, so 9-0 or 1-0 can't be a best-of-3 result. Single matches keep any score (13-7). */
+export function assertSeriesScore(bestOf: number, scoreFor: number, scoreAgainst: number): void {
+  if (scoreFor === scoreAgainst) badRequest("A series cannot end in a tie. Report the deciding score.");
+  if (bestOf <= 1) return;
+  const needed = Math.floor(bestOf / 2) + 1;
+  if (Math.max(scoreFor, scoreAgainst) !== needed) badRequest(`This is a best of ${bestOf}: the winner's score must be ${needed}.`);
+}
+
+/** Atomic: a pending report can only be settled once, however many people press the button. */
+async function settleReport(reportId: number, patch: Record<string, unknown>): Promise<void> {
+  const { data, error } = await db().from("match_reports").update(patch).eq("id", reportId).eq("status", "waiting_confirmation").select("id");
+  if (error) fail(error, "Report update failed");
+  if (!data?.length) badRequest("This result has already been handled. Refresh the page.");
+}
+
 export async function submitReport(actor: Actor, input: ReportInput): Promise<ReportRow> {
   const client = db();
   const match = await loadMatch(input.matchId);
@@ -651,7 +668,7 @@ export async function submitReport(actor: Actor, input: ReportInput): Promise<Re
   if (match.status === "disputed") badRequest("This match is under dispute. Wait for an admin ruling.");
   if (input.teamId !== match.homeTeamId && input.teamId !== match.awayTeamId) badRequest("That team is not playing in this match.");
   if (match.homeTeamId === null || match.awayTeamId === null) badRequest("The opponent has not been decided yet.");
-  if (input.scoreFor === input.scoreAgainst) badRequest("A series cannot end in a tie. Report the deciding score.");
+  assertSeriesScore(Number(match.bestOf ?? 1), input.scoreFor, input.scoreAgainst);
   await assertTeamMember(input.teamId, actor, "Only members of the reporting team can submit its result.");
   const opponentTeamId = input.teamId === match.homeTeamId ? match.awayTeamId : match.homeTeamId;
   const tournament = await loadTournament(match.tournamentId);
@@ -669,18 +686,18 @@ export async function submitReport(actor: Actor, input: ReportInput): Promise<Re
     const consistent = Number(opponentReport.scoreFor) === input.scoreAgainst && Number(opponentReport.scoreAgainst) === input.scoreFor;
     if (consistent) {
       const now = new Date().toISOString();
+      await settleReport(opponentReport.id, { status: "confirmed", confirmed_by: actor.id, confirmed_at: now });
       const { data, error } = await client.from("match_reports").insert({ ...base, status: "confirmed", confirmed_by: actor.id, confirmed_at: now }).select().single();
       if (error) fail(error, "Report submission failed");
-      await client.from("match_reports").update({ status: "confirmed", confirmed_by: actor.id, confirmed_at: now }).eq("id", opponentReport.id);
       const scores = scoresFor(match, input.teamId, input.scoreFor, input.scoreAgainst);
       const winnerTeamId = scores.homeScore > scores.awayScore ? match.homeTeamId : match.awayTeamId;
       await finalizeMatchResult({ matchId: match.id, winnerTeamId, homeScore: scores.homeScore, awayScore: scores.awayScore, actorUserId: actor.id, source: "confirmed" });
       await notifyTeams([opponentTeamId, input.teamId], "result", `Result confirmed — ${tournament.name}`, `Both teams reported ${scores.homeScore}-${scores.awayScore}. The bracket has advanced.`, href);
       return camel<ReportRow>(data);
     }
+    await settleReport(opponentReport.id, { status: "disputed" });
     const { data, error } = await client.from("match_reports").insert({ ...base, status: "disputed" }).select().single();
     if (error) fail(error, "Report submission failed");
-    await client.from("match_reports").update({ status: "disputed" }).eq("id", opponentReport.id);
     await client.from("matches").update({ status: "disputed" }).eq("id", match.id);
     const { data: openDisputes } = await client.from("disputes").select("id").eq("match_id", match.id).in("status", ["open", "under_review"]);
     if (!openDisputes?.length) {
@@ -712,7 +729,7 @@ export async function confirmReport(actor: Actor, matchId: number) {
   const report = pending.find(item => item.opponentTeamId && roles.memberTeamIds.includes(Number(item.opponentTeamId))) ?? (isAdmin(actor) ? pending[0] : null);
   if (!report) forbidden("Only the opposing team can confirm this result.");
   const now = new Date().toISOString();
-  await client.from("match_reports").update({ status: "confirmed", confirmed_by: actor.id, confirmed_at: now }).eq("id", report.id);
+  await settleReport(report.id, { status: "confirmed", confirmed_by: actor.id, confirmed_at: now });
   const scores = scoresFor(match, Number(report.teamId), Number(report.scoreFor), Number(report.scoreAgainst));
   const winnerTeamId = scores.homeScore > scores.awayScore ? (match.homeTeamId as number) : (match.awayTeamId as number);
   const result = await finalizeMatchResult({ matchId, winnerTeamId, homeScore: scores.homeScore, awayScore: scores.awayScore, actorUserId: actor.id, source: "confirmed" });
@@ -770,7 +787,11 @@ export async function openDispute(actor: Actor, input: { matchId: number; reason
     const involved = [match.homeTeamId, match.awayTeamId].some(id => id !== null && roles.memberTeamIds.includes(id));
     if (!involved) forbidden("Only teams playing this match can open a dispute.");
   }
+  const { data: current, error: currentError } = await client.from("disputes").select("id").eq("match_id", match.id).in("status", ["open", "under_review"]).limit(1);
+  if (currentError) fail(currentError, "Dispute lookup failed");
+  if (current?.length) badRequest("This match already has an open dispute. An admin will rule on it.");
   const { data, error } = await client.from("disputes").insert({ match_id: match.id, opened_by: actor.id, reason: input.reason.trim(), status: "open" }).select().single();
+  if (isDuplicate(error)) badRequest("This match already has an open dispute. An admin will rule on it.");
   if (error) fail(error, "Dispute creation failed");
   if (match.status !== "completed") {
     const { error: matchError } = await client.from("matches").update({ status: "disputed" }).eq("id", match.id);
@@ -827,8 +848,12 @@ export async function resolveDispute(actor: Actor, input: { disputeId: number; w
   const match = await loadMatch(Number(existing.match_id));
   if (input.winnerTeamId !== match.homeTeamId && input.winnerTeamId !== match.awayTeamId) badRequest("The winner must be one of the teams in this match.");
 
-  const { data, error } = await client.from("disputes").update({ status: "resolved", winner_team_id: input.winnerTeamId, admin_decision: input.adminDecision.trim(), resolved_by: actor.id, resolved_at: new Date().toISOString() }).eq("id", input.disputeId).select().single();
+  const { data, error } = await client.from("disputes").update({ status: "resolved", winner_team_id: input.winnerTeamId, admin_decision: input.adminDecision.trim(), resolved_by: actor.id, resolved_at: new Date().toISOString() }).eq("id", input.disputeId).neq("status", "resolved").select().maybeSingle();
   if (error) fail(error, "Dispute resolution failed");
+  if (!data) badRequest("This dispute has already been resolved.");
+  // One ruling settles the match, so older duplicates for it close with the same decision.
+  const { error: siblingError } = await client.from("disputes").update({ status: "resolved", winner_team_id: input.winnerTeamId, admin_decision: input.adminDecision.trim(), resolved_by: actor.id, resolved_at: new Date().toISOString() }).eq("match_id", match.id).neq("status", "resolved");
+  if (siblingError) fail(siblingError, "Dispute resolution failed");
 
   if (match.status !== "completed") {
     const { data: reports } = await client.from("match_reports").select("*").eq("match_id", match.id).eq("team_id", input.winnerTeamId).order("created_at", { ascending: false }).limit(1);

@@ -9,9 +9,10 @@
  * are played to a champion so payouts and clan achievements exist.
  */
 import "dotenv/config";
+import { randomBytes } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import {
-  DEMO_PASSWORD, seedAchievements, seedClans, seedIntegrations, seedMedia, seedProducts, seedSponsors, seedTeams, seedTournaments, seedUsers,
+  seedAchievements, seedClans, seedIntegrations, seedMedia, seedProducts, seedSponsors, seedTeams, seedTournaments, seedUsers,
 } from "../server/seed/data";
 import { finalizeMatchResult, listMatchRows, pickNextPlayable, plausibleScore, plausibleWinner, toBracketLike } from "../server/domain/matches";
 import { generateBracket } from "../server/domain/tournaments";
@@ -24,6 +25,8 @@ if (!url || !serviceRoleKey) {
   process.exit(1);
 }
 
+// One of these accounts is an admin, so the password is never kept in the repository.
+const demoPassword = process.env.SEED_DEMO_PASSWORD || randomBytes(12).toString("base64url");
 const supabase: SupabaseClient = createClient(url, serviceRoleKey, { auth: { autoRefreshToken: false, persistSession: false } });
 
 const summary: Record<string, { created: number; existing: number }> = {};
@@ -75,7 +78,7 @@ async function main() {
   for (const user of seedUsers) {
     let authId = authUsersByEmail.get(user.email.toLowerCase());
     if (!authId) {
-      const { data, error } = await supabase.auth.admin.createUser({ email: user.email, password: DEMO_PASSWORD, email_confirm: true, user_metadata: { name: user.name } });
+      const { data, error } = await supabase.auth.admin.createUser({ email: user.email, password: demoPassword, email_confirm: true, user_metadata: { name: user.name } });
       if (error || !data.user) throw new Error(`auth.createUser(${user.email}): ${error?.message ?? "no user"}`);
       authId = data.user.id;
       track("auth users", true);
@@ -253,7 +256,7 @@ async function main() {
   // ---------------------------------------------------------------- summary
   console.log("\nSeed summary");
   for (const [entity, counts] of Object.entries(summary)) console.log(`  ${entity.padEnd(20)} created ${String(counts.created).padStart(3)}   existing ${String(counts.existing).padStart(3)}`);
-  console.log("\nDemo logins (password for all: " + DEMO_PASSWORD + ")");
+  console.log(`\nDemo logins (password for accounts created in this run: ${demoPassword}). Save it now, it is not stored. Accounts that already existed keep their old password.`);
   for (const user of seedUsers) console.log(`  ${user.role.padEnd(9)} ${user.email}`);
 }
 
