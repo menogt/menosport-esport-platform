@@ -9,7 +9,7 @@ Four short clips, one per style of game. They are original scenes made for Meno 
 | `lane` | Five on five arena | Mobile Legends |
 | `point` | Objective shooter | Call of Duty: Mobile |
 
-Each clip has five files: `name.webm` and `name.mp4` (960 × 540, 30 frames a second), `name-sm.webm` and `name-sm.mp4` (480 × 270, 24 frames a second, used by the intro) and `name.webp` (a still, 640 × 360).
+Each clip has six files: `name.webm` and `name.mp4` (960 × 540, 30 frames a second), `name-sm.webm` and `name-sm.mp4` (480 × 270, 24 frames a second, used by the intro), and two stills, `name.webp` (640 × 360) and `name-sm.webp` (480 × 270, what the intro shows until the clip has arrived).
 
 ## Use your own recordings
 
@@ -19,9 +19,9 @@ You need [ffmpeg](https://ffmpeg.org/) installed. From the project folder:
 node scripts/clips/encode.mjs zone "my recording.mp4" 12
 ```
 
-This takes 3.5 seconds starting at second 12 and replaces all five `zone` files. No code changes are needed.
+This takes 3.5 seconds starting at second 12 and replaces all six `zone` files. No code changes are needed.
 
-- Keep each `-sm.webm` file under about 100 KB. The intro waits for them, and slow connections feel every extra kilobyte.
+- Keep each `-sm.webm` file under about 100 KB. The intro loads them before the site itself, and slow connections feel every extra kilobyte.
 - Pick a moment with one clear action near the middle of the picture. The sides are cropped on phones.
 - Check the game publisher's rules on using footage before publishing a real recording.
 

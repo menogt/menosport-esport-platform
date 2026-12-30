@@ -22,7 +22,7 @@
       html { background: #002e23; }
       html.intro-on, html.intro-on body { overflow: hidden; }
       .boot { min-height: 100dvh; display: grid; place-items: center; }
-      .boot img { animation: boot 1.1s cubic-bezier(0.77, 0, 0.175, 1) infinite alternate; }
+      .boot svg { animation: boot 1.1s cubic-bezier(0.77, 0, 0.175, 1) infinite alternate; }
       @keyframes boot { from { transform: scale(0.86); } to { transform: scale(1); } }
       .intro-on .boot { display: none; }
 
@@ -30,7 +30,9 @@
       #intro[hidden] { display: none; }
       #intro * { box-sizing: border-box; }
       .in-panel { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; visibility: hidden; background: #093e31; }
-      .in-panel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+      .in-panel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: in-drift 5s linear infinite alternate; }
+      /* A slow push-in, so a slot is alive even while it only has a still. */
+      @keyframes in-drift { from { scale: 1; } to { scale: 1.09; } }
       /* A fine screen texture, so a small clip reads as footage when it fills the screen. */
       #intro::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 28 20 / 0.2) 0 1px, transparent 1px 3px); }
       .in-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -38,7 +40,7 @@
       .in-wires .in-slot { stroke: #92e2b7; stroke-width: 2; opacity: 0.55; animation-duration: 700ms; animation-delay: 620ms; }
       @keyframes in-draw { to { stroke-dashoffset: 0; } }
       .in-core { position: absolute; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px; animation: in-core 520ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
-      .in-core img { display: block; width: 100%; height: 100%; animation: boot 700ms cubic-bezier(0.77, 0, 0.175, 1) 700ms infinite alternate; }
+      .in-core svg { display: block; width: 100%; height: 100%; animation: boot 700ms cubic-bezier(0.77, 0, 0.175, 1) 700ms infinite alternate; }
       @keyframes in-core { from { opacity: 0; transform: rotate(-90deg) scale(0.4); } }
       .in-half { position: absolute; inset: 0; width: 100%; height: 100%; }
       .in-skip { position: absolute; z-index: 2; right: 20px; bottom: 20px; min-height: 44px; padding: 0 20px; border: 1px solid rgb(242 249 240 / 0.5); border-radius: 6px; background: rgb(0 28 20 / 0.72); color: #f2f9f0; font: 600 15px Onest, system-ui, sans-serif; cursor: pointer; }
@@ -53,7 +55,7 @@
       <div class="in-panel"><video muted loop playsinline></video></div>
       <div class="in-panel"><video muted loop playsinline></video></div>
       <svg class="in-wires" aria-hidden="true"></svg>
-      <div class="in-core"><img src="/logo.svg" alt="" /></div>
+      <div class="in-core"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#fdb85b"/><path d="M14 52V17H50V52M32 17V38" fill="none" stroke="#001c14" stroke-width="9"/></svg></div>
       <button type="button" class="in-skip">Skip intro</button>
     </div>
     <script>
@@ -102,20 +104,35 @@
         var core = root.querySelector(".in-core"), wires = root.querySelector(".in-wires"), skip = root.querySelector(".in-skip");
         var shake = function (px) { root.animate([0, 1, -0.8, 0.5, -0.3, 0].map(function (n) { return { transform: "translate(" + n * px + "px," + -n * px * 0.6 + "px)" }; }), { duration: 300 }); };
 
-        var ready = 0, playing = false, over = false, filled = false, timers = [];
+        var stills = 0, clips = 0, playing = false, over = false, filled = false, timers = [], pictures = [], urls = [];
         var at = function (ms, run) { timers.push(setTimeout(run, ms)); };
-        // The two finalists load first, so a slow connection still gets a final to watch.
-        var load = function (i, then) {
-          var video = panels[i].firstElementChild, counted = false;
-          video.innerHTML = "<source src='/clips/" + names[i] + "-sm.webm' type='video/webm; codecs=\"av01.0.04M.08\"'><source src='/clips/" + names[i] + "-sm.mp4' type='video/mp4'>";
-          video.preload = "auto"; video.load();
-          video.addEventListener("canplaythrough", function () { if (counted) return; counted = true; ready++; then(); });
+        var started = performance.now(), passed = function () { return performance.now() - started; };
+        var type = document.createElement("video").canPlayType('video/webm; codecs="av01.0.04M.08"') ? ".webm" : ".mp4";
+        var play = function (video) { var going = video.play(); if (going) going.catch(function () {}); };
+        /*
+         * Stills come first: at a few kilobytes each, even a slow line has four pictures to play with.
+         * Clips cut in as they arrive. The one that wins loads before the others, and before the app.
+         */
+        var still = function (i) {
+          var img = pictures[i] = new Image();
+          img.fetchPriority = "high";
+          img.onload = function () { panels[i].firstElementChild.poster = img.src; stills++; check(); };
+          img.src = "/clips/" + names[i] + "-sm.webp";
         };
-        var rest = function () { if (ready === 2) { load(1, all); load(2, all); } };
-        var all = function () { if (ready === 4) begin(); };
-        load(3, rest); load(0, rest);
-        var started = performance.now();
-        var begin = function () { var wait = Math.max(0, 1250 - (performance.now() - started)); at(wait, montage); };
+        var load = function (i, then) {
+          fetch("/clips/" + names[i] + "-sm" + type, { priority: "high" }).then(function (answer) { if (!answer.ok) throw answer.status; return answer.blob(); }).then(function (file) {
+            if (over) return;
+            var video = panels[i].firstElementChild, url = URL.createObjectURL(file);
+            urls.push(url);
+            video.addEventListener("loadeddata", function () { clips++; if (playing) play(video); check(); }, { once: true });
+            video.src = url;
+            then();
+          }).catch(function () {});
+        };
+        var check = function () { if (!playing && !over && (clips === 4 || stills === 4)) at(Math.max(0, 1250 - passed()), montage); };
+        [3, 0, 1, 2].forEach(still);
+        // On a slow line the other clips would only hold up the site, so their slots keep the still.
+        load(3, function () { if (passed() < 2200) load(0, function () { if (passed() < 2200) { load(1, Boolean); load(2, Boolean); } }); });
         /* Round two onwards. `t` is when the final starts. */
         var final = function (t) {
           at(t, function () {
@@ -127,18 +144,10 @@
           at(t + 550, function () { filled = true; });
           at(t + 1300, function () { whenAppReady(reveal); });
         };
-        var short = function () {
-          if (playing || over) return;
-          playing = true;
-          [0, 3].forEach(function (i) { panels[i].firstElementChild.play().catch(function () {}); move(i, squash(halves[i && 1], !i ? false : true, tall), halves[i && 1], 460, inOut); });
-          wires.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 240, fill: "forwards" });
-          at(330, function () { shake(7); });
-          final(1500);
-        };
         var montage = function () {
           if (playing || over) return;
           playing = true;
-          panels.forEach(function (panel) { var v = panel.firstElementChild; v.play().catch(function () {}); });
+          panels.forEach(function (panel) { if (panel.firstElementChild.src) play(panel.firstElementChild); });
           slots.forEach(function (r, i) { move(i, squash(r, tall ? r[1] < 0.5 : r[0] < 0.5, tall), r, 400, outCubic, i * 70); });
           at(1150, function () { // round one
             move(0, slots[0], halves[0], 460, inOut); move(1, slots[1], squash(slots[1], true, !tall), 380, inOut);
@@ -148,19 +157,19 @@
           at(1500, function () { shake(7); });
           final(2350);
         };
-        var whenAppReady = function (run) { if (window.__arenaReady) return run(); window.addEventListener("arena:ready", run, { once: true }); };
+        var whenAppReady = function (run) { if (window.__arenaReady) return run(); skip.textContent = "Loading the site"; window.addEventListener("arena:ready", run, { once: true }); };
 
         var reveal = function () {
           if (over) return;
           over = true; timers.forEach(clearTimeout);
           ["keydown", "wheel", "touchmove"].forEach(function (type) { removeEventListener(type, leave); });
           var seam = tall ? ["0% 0%,100% 0%,100% 50%,68% 50%,68% 56%,32% 56%,32% 50%,0% 50%", "0% 50%,32% 50%,32% 56%,68% 56%,68% 50%,100% 50%,100% 100%,0% 100%"] : ["0% 0%,50% 0%,50% 34%,57% 34%,57% 66%,50% 66%,50% 100%,0% 100%", "50% 0%,100% 0%,100% 100%,50% 100%,50% 66%,57% 66%,57% 34%,50% 34%"];
-          var video = panels[3].firstElementChild, ratio = Math.min(devicePixelRatio || 1, 1.25);
+          var video = panels[3].firstElementChild, picture = video.readyState > 1 ? video : pictures[3], pw = picture.videoWidth || picture.naturalWidth, ph = picture.videoHeight || picture.naturalHeight, drift = parseFloat(getComputedStyle(video).scale) || 1, ratio = Math.min(devicePixelRatio || 1, 1.25);
           var sides = seam.map(function (shape) {
             var c = document.createElement("canvas"), g = c.getContext("2d");
             c.className = "in-half"; c.width = W * ratio; c.height = H * ratio; c.style.clipPath = "polygon(" + shape + ")";
             g.fillStyle = "#002219"; g.fillRect(0, 0, c.width, c.height);
-            if (filled && video.videoWidth) { var s = Math.max(c.width / video.videoWidth, c.height / video.videoHeight), w = video.videoWidth * s, h = video.videoHeight * s; g.drawImage(video, (c.width - w) / 2, (c.height - h) / 2, w, h); }
+            if (filled && pw) { var s = drift * Math.max(c.width / pw, c.height / ph), w = pw * s, h = ph * s; g.drawImage(picture, (c.width - w) / 2, (c.height - h) / 2, w, h); }
             root.appendChild(c); return c;
           });
           panels.forEach(function (panel) { panel.firstElementChild.pause(); panel.remove(); });
@@ -173,19 +182,19 @@
             document.documentElement.classList.remove("intro-on"); finish();
             wires.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: "forwards" });
             sides.forEach(function (c, i) { c.animate([{ transform: "none" }, { transform: tall ? "translateY(" + (i ? 104 : -104) + "%)" : "translateX(" + (i ? 104 : -110) + "%)" }], { duration: 760, easing: "cubic-bezier(0.77, 0, 0.175, 1)", fill: "forwards" }); });
-            setTimeout(function () { root.remove(); }, 800);
+            setTimeout(function () { root.remove(); urls.forEach(URL.revokeObjectURL); }, 800);
           }, 280);
         };
         var leave = function (event) { if (event && event.type === "keydown" && /^(Tab|Shift|Control|Alt|Meta)$/.test(event.key)) return; whenAppReady(reveal); };
         skip.addEventListener("click", leave);
         ["keydown", "wheel", "touchmove"].forEach(function (type) { addEventListener(type, leave, { passive: true }); });
-        // Clips still loading after a few seconds: play only the final if its two clips are here, otherwise go straight to the site.
-        setTimeout(function () { if (playing) return; if (ready >= 2) short(); else whenAppReady(reveal); }, 5200);
+        // Not even the stills are here: go straight to the site.
+        setTimeout(function () { if (!playing) whenAppReady(reveal); }, 5200);
         // Whatever happens, nothing holds a visitor here longer than this.
         setTimeout(function () { if (!over) reveal(); }, 14000);
       })();
     </script>
-    <div id="root"><div class="boot"><img src="/logo.svg" alt="Loading Meno Arena" width="72" height="72" /></div></div>
+    <div id="root"><div class="boot"><svg viewBox="0 0 64 64" width="72" height="72" role="img" aria-label="Loading Meno Arena"><rect width="64" height="64" rx="10" fill="#fdb85b"/><path d="M14 52V17H50V52M32 17V38" fill="none" stroke="#001c14" stroke-width="9"/></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

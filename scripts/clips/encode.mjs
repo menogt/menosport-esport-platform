@@ -1,4 +1,4 @@
-// Turns a video into the five files the site needs for one clip.
+// Turns a video into the six files the site needs for one clip.
 // node scripts/clips/encode.mjs <zone|hold|lane|point> <video file> [start second] [length in seconds]
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, statSync } from "node:fs";
@@ -25,4 +25,5 @@ run([...cut, "-vf", `${fill(960, 540)},fps=30`, ...h264, "-crf", "30"], `${name}
 run([...cut, "-vf", `${fill(480, 270)},fps=24`, ...av1, "-crf", "52", "-g", "84"], `${name}-sm.webm`);
 run([...cut, "-vf", `${fill(480, 270)},fps=24`, ...h264, "-crf", "34"], `${name}-sm.mp4`);
 run(["-i", video, "-frames:v", "1", "-vf", fill(640, 360), "-c:v", "libwebp", "-quality", "52"], `${name}.webp`);
+run(["-i", video, "-frames:v", "1", "-vf", fill(480, 270), "-c:v", "libwebp", "-quality", "42"], `${name}-sm.webp`);
 for (const file of readdirSync(out).filter(file => file.startsWith(name))) console.log(file, `${Math.round(statSync(path.join(out, file)).size / 1024)} KB`);

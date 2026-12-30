@@ -166,7 +166,8 @@ function stylesAfterIntro(): Plugin {
       handler(html) {
         const links: string[] = [];
         const rest = html.replace(/[ \t]*<link rel="stylesheet"[^>]*href="\/assets\/[^>]*>\r?\n?/g, link => (links.push(link.trim()), ""));
-        return rest.replace("</body>", `${links.join("\n")}\n</body>`);
+        // The intro shows gameplay while the app downloads, so its first clip goes ahead of the app's script.
+        return rest.replace('<script type="module"', '<script type="module" fetchpriority="low"').replace("</body>", `${links.join("\n")}\n</body>`);
       },
     },
   };
