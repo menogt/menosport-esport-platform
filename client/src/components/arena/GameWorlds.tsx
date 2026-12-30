@@ -3,10 +3,8 @@ import { Link } from "wouter";
 import { gsap } from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { GAMES } from "@shared/games";
-import { Clip } from "@/components/arena/Clip";
-import { GameField } from "@/components/arena/GameField";
+import { GameArt } from "@/components/arena/GameArt";
 import { SliceText } from "@/fx/SliceText";
-import { clipForGame } from "@/lib/clips";
 import { gameStyle } from "@/lib/gameTheme";
 
 gsap.registerPlugin(ScrollTrigger);
@@ -38,7 +36,6 @@ export function GameWorlds({ games }: { games: Map<string, { tournamentCount: nu
         const pass = { trigger: world, containerAnimation: slide, start: "left right", end: "right left", scrub: true };
         gsap.fromTo(world.querySelector(".world__scene video"), { xPercent: -9 }, { xPercent: 9, ease: "none", scrollTrigger: pass });
         gsap.fromTo(world.querySelector(".world__name"), { x: 210 }, { x: -150, ease: "none", scrollTrigger: pass });
-        gsap.fromTo(world.querySelector(".gf"), { xPercent: -16 }, { xPercent: 16, ease: "none", scrollTrigger: pass });
       });
       return () => { ScrollTrigger.removeEventListener("refreshInit", setHeight); section.style.height = ""; delete section.dataset.travel; };
     });
@@ -60,12 +57,10 @@ export function GameWorlds({ games }: { games: Map<string, { tournamentCount: nu
         <div className="page-shell band__head"><h2><SliceText whenVisible>Pick your game</SliceText></h2><Link className="text-link" href="/games">All game hubs</Link></div>
         <div className="worlds__track">
           {GAMES.map(game => {
-            const clip = clipForGame(game.slug);
             const live = games.get(game.slug);
             return (
               <Link key={game.slug} href={`/games/${game.slug}`} className="world field-host" style={gameStyle(game.slug)}>
-                <GameField game={game.slug} />
-                {clip && <span className="world__scene"><Clip name={clip} small={window.innerWidth < 700} /></span>}
+                <span className="world__scene"><GameArt game={game.slug} play="visible" small={window.innerWidth < 700} /></span>
                 <h3 className="world__name">{game.name}</h3>
                 <p>{live ? `${count(live.tournamentCount, "tournament")}, ${count(live.teamCount, "team")}` : game.tagline}</p>
               </Link>

@@ -4,6 +4,7 @@ import { ChevronDown, RotateCcw, Trophy } from "lucide-react";
 import type { BracketKind, MatchStatus, TournamentFormat } from "@shared/arena";
 import { ClanTagBadge } from "@/components/ClanTagBadge";
 import { MatchClash } from "@/components/arena/MatchClash";
+import { LogoMark } from "@/components/Logo";
 import { scrollToMiddle } from "@/components/SmoothScrollProvider";
 import { playBracket } from "@/fx/bracketPlay";
 import { dealFromCore, useDeal } from "@/fx/deal";
@@ -263,7 +264,7 @@ function WiredRounds({ section, highlightTeamId, link, trace, onOpen }: { sectio
               <div className="bk-round__matches">
                 {round.matches.map(match => <MatchCardCompact key={match.id} match={match} highlightTeamId={highlightTeamId} link={link} trace={trace} onOpen={onOpen} />)}
                 {round.side === "core" && champion && <p className="bk-champion"><Trophy size={18} aria-hidden="true" /> {champion.name}</p>}
-                {round.side === "core" && <span className="bk-core" aria-hidden="true"><img src="/logo.svg" alt="" /></span>}
+                {round.side === "core" && <span className="bk-core" aria-hidden="true"><LogoMark /></span>}
               </div>
             </div>
           ))}
@@ -308,7 +309,7 @@ export function MatchCardCompact({ match, highlightTeamId, link = true, trace, o
   const lastStatus = useRef(match.status);
   // A result confirmed while someone is watching goes off on the card itself.
   useEffect(() => {
-    if (lastStatus.current !== match.status && match.status === "completed") fx.from(card.current, { colors: [FX_COLORS.apricot, FX_COLORS.text] });
+    if (lastStatus.current !== match.status && match.status === "completed") fx.from(card.current, { colors: [FX_COLORS.amber, FX_COLORS.text] });
     lastStatus.current = match.status;
   }, [match.status]);
   const meta = statusMeta(match);

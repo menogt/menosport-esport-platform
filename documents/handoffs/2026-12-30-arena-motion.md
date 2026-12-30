@@ -50,7 +50,7 @@ Rules to keep:
 - Nothing flashes more than three times a second.
 - Animate `transform`, `opacity` and `clip-path` only.
 - Moves inside the dashboard are instant on purpose, because people make them many times a day.
-- Apricot marks winners and the main action, ice is the home side, coral is the away side and live, mint is joining.
+- Colours: see the [logo and night look handoff](2026-12-30-logo-and-night-look.md), which replaced the ones from this release.
 
 ## Checked on this release
 

@@ -1,3 +1,4 @@
+import { Wordmark } from "@/components/Logo";
 import { useAuth } from "@/_core/hooks/useAuth";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import {
@@ -139,7 +140,7 @@ function DashboardLayoutContent({ children, setSidebarWidth }: DashboardLayoutCo
               <button onClick={toggleSidebar} aria-label="Toggle navigation" className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-300 text-arena-bg">
                 <PanelLeft className="h-4 w-4" />
               </button>
-              {!isCollapsed && <Link href="/" className="min-w-0 flex-1" aria-label="Meno Arena home"><p className="truncate font-display text-xl font-bold leading-tight text-white hover:text-brand-300">Meno Arena</p><p className="mt-0.5 text-xs text-white/65">Player network</p></Link>}
+              {!isCollapsed && <Link href="/" className="min-w-0 flex-1" aria-label="Meno Arena home"><Wordmark className="h-4 w-auto text-white" /><p className="mt-0.5 text-xs text-white/65">Player network</p></Link>}
               {!isCollapsed && !isMobile && user && <NotificationBell userId={user.id} />}
             </div>
           </SidebarHeader>

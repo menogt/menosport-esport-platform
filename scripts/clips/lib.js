@@ -1,6 +1,6 @@
 import * as THREE from "three";
 export { THREE };
-export const PAL = { pine: "#002219", pine2: "#002e23", panel: "#093e31", lift: "#195142", ink: "#001c14", text: "#f2f9f0", apricot: "#fdb85b", ice: "#8adcf1", coral: "#fc7e76", mint: "#92e2b7" };
+export const PAL = { pine: "#050706", pine2: "#0a0d0c", panel: "#121816", lift: "#1d2623", ink: "#050706", text: "#eef3f0", apricot: "#ffa31a", ice: "#28b4ff", coral: "#ff3b47", mint: "#1fe3a0" };
 export const rng = seed => () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 export const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 export const ss = (a, b, x) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };

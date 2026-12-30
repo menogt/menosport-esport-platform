@@ -12,11 +12,11 @@ export const onReducedMotionChange = (listener: () => void) => {
 export const clamp = (value: number, min = 0, max = 1) => Math.min(max, Math.max(min, value));
 
 export const FX_COLORS = {
-  apricot: "#fdb85b",
-  ice: "#8adcf1",
-  coral: "#fc7e76",
-  mint: "#92e2b7",
-  text: "#f2f9f0",
+  amber: "#ffa31a",
+  blue: "#28b4ff",
+  red: "#ff3b47",
+  green: "#1fe3a0",
+  text: "#eef3f0",
 } as const;
 
 const covers = new Set<string>();

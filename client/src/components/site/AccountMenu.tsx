@@ -107,7 +107,7 @@ export function AccountMenu() {
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold">{name}</p>
               <p className="truncate text-xs text-white/70">{user.email}</p>
-              <p className="mt-1 inline-flex items-center gap-1 rounded-full bg-brand-300/10 px-2 py-0.5 text-xs text-brand-300">
+              <p className="mt-1 inline-flex items-center gap-1 rounded-md bg-brand-300/10 px-2 py-0.5 text-xs text-brand-300">
                 {isAdmin ? <ShieldCheck size={10} /> : <UserRound size={10} />}
                 {ROLE_LABELS[user.role] ?? user.role}
               </p>

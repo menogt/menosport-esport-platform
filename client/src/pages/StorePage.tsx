@@ -43,8 +43,8 @@ function loadCart(): CartLine[] {
 function ProductArt({ product, className }: { product: CatalogProduct; className?: string }) {
   const tone = ACCENTS[(product.clanId ?? 0) % ACCENTS.length];
   return (
-    <div className={cn("relative grid place-items-center overflow-hidden", className)} style={{ background: tone }}>
-      {product.imageUrl ? <img src={product.imageUrl} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="font-display text-7xl font-extrabold text-ink">{initials(product.orgLabel)}</span>}
+    <div className={cn("relative grid place-items-center overflow-hidden", className)} style={{ background: `radial-gradient(120% 90% at 50% 110%, color-mix(in srgb, ${tone} 62%, #0a0d0c), color-mix(in srgb, ${tone} 10%, #0a0d0c) 72%)` }}>
+      {product.imageUrl ? <img src={product.imageUrl} alt={product.name} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : <span className="font-display text-8xl font-black text-white">{initials(product.orgLabel)}</span>}
       {product.badge && <span className="absolute bottom-3 left-3 rounded-md bg-ink px-2 py-1 text-xs font-semibold text-white">{product.badge}</span>}
       <span className="absolute right-3 top-3 rounded-md bg-ink px-2 py-1 text-xs font-medium text-white">{CATEGORY_LABEL[product.category]}</span>
     </div>
@@ -178,7 +178,7 @@ export default function StorePage() {
   return (
     <PublicLayout>
       <div className="page-shell py-12 md:py-16">
-        <PageHeading title="Wear your circuit." description="Official Meno Arena drops and clan-branded merchandise. Checkout runs in sandbox mode: orders are recorded instantly and no money moves." action={<span className="inline-flex items-center gap-2 rounded-full border border-orange-300/40 bg-orange-300/10 px-3 py-1.5 text-xs text-orange-200"><ShieldCheck className="h-3.5 w-3.5" /> Sandbox, no payment provider connected</span>} />
+        <PageHeading title="Wear your circuit." description="Official Meno Arena drops and clan-branded merchandise. Checkout runs in sandbox mode: orders are recorded instantly and no money moves." action={<span className="inline-flex items-center gap-2 rounded-md border border-orange-300/40 bg-orange-300/10 px-3 py-1.5 text-xs text-orange-200"><ShieldCheck className="h-3.5 w-3.5" /> Sandbox, no payment provider connected</span>} />
 
         <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_21rem]">
           <section className="min-w-0">
@@ -228,7 +228,7 @@ export default function StorePage() {
           </section>
 
           <aside className="h-fit space-y-4 lg:sticky lg:top-24">
-            <Panel eyebrow="Cart" title={<span className="inline-flex items-center gap-3">Your cart <span ref={cartRef}><span key={count} className="bell-count grid h-6 min-w-6 place-items-center rounded-full bg-brand-300 px-2 text-xs font-bold text-ink">{count}</span></span></span>} className="bg-arena-panel">
+            <Panel eyebrow="Cart" title={<span className="inline-flex items-center gap-3">Your cart <span ref={cartRef}><span key={count} className="bell-count grid h-6 min-w-6 place-items-center rounded-md bg-brand-300 px-2 text-xs font-bold text-ink">{count}</span></span></span>} className="bg-arena-panel">
               {cart.length === 0 ? (
                 <div className="py-6 text-center"><ShoppingBag className="mx-auto h-7 w-7 text-white/25" /><p className="mt-3 text-sm text-white/70">Your cart is waiting for a drop.</p></div>
               ) : (

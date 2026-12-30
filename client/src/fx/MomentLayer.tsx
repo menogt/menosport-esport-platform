@@ -7,11 +7,11 @@ import { SliceText } from "./SliceText";
 
 const SHOW_MS = 2100;
 const COLORS: Record<MomentTone, readonly string[]> = {
-  win: [FX_COLORS.apricot, FX_COLORS.text, FX_COLORS.mint],
-  join: [FX_COLORS.mint, FX_COLORS.text, FX_COLORS.apricot],
-  lock: [FX_COLORS.ice, FX_COLORS.text, FX_COLORS.apricot],
-  live: [FX_COLORS.coral, FX_COLORS.text, FX_COLORS.apricot],
-  loss: [FX_COLORS.coral, FX_COLORS.text],
+  win: [FX_COLORS.amber, FX_COLORS.text, FX_COLORS.green],
+  join: [FX_COLORS.green, FX_COLORS.text, FX_COLORS.amber],
+  lock: [FX_COLORS.blue, FX_COLORS.text, FX_COLORS.amber],
+  live: [FX_COLORS.red, FX_COLORS.text, FX_COLORS.amber],
+  loss: [FX_COLORS.red, FX_COLORS.text],
 };
 
 /** Two slabs slam together, the title locks into place, wires burst out, then the slabs part. */

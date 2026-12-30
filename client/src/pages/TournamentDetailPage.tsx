@@ -169,7 +169,7 @@ function TournamentDetail({ tournamentId }: { tournamentId: number }) {
           <div className="flex flex-wrap items-center gap-2">
             <StatusPill status={tournament.status} />
             <span className="text-sm text-white/80">{game?.name ?? tournament.game}, {FORMAT_LABELS[tournament.format].toLowerCase()}</span>
-            {tournament.clanEligible && <span className="inline-flex items-center gap-1 rounded-full border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-white/70"><Shield className="h-3 w-3" /> Clan eligible</span>}
+            {tournament.clanEligible && <span className="inline-flex items-center gap-1 rounded-md border border-white/15 bg-black/40 px-2.5 py-1 text-xs text-white/70"><Shield className="h-3 w-3" /> Clan eligible</span>}
           </div>
           <h1 className="mt-5 text-5xl font-extrabold leading-[0.9] text-white md:text-7xl"><SliceText whenVisible>{tournament.name}</SliceText></h1>
           <p className="mt-4 text-base text-white/75">

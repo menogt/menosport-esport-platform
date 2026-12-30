@@ -59,7 +59,7 @@ export function AdminOverviewTab() {
               <BarSeries title="Revenue per day" points={analytics.data.series.revenuePerDay} format={cents => formatCents(cents)} />
             </div>
             <div className="flex flex-wrap gap-2 text-xs text-white/70">
-              {Object.entries(analytics.data.totals.tournamentsByStatus).map(([status, total]) => <span key={status} className="rounded-full border border-white/10 px-3 py-1">{status.replace(/_/g, " ")}: <span className="text-white">{total}</span></span>)}
+              {Object.entries(analytics.data.totals.tournamentsByStatus).map(([status, total]) => <span key={status} className="rounded-md border border-white/10 px-3 py-1">{status.replace(/_/g, " ")}: <span className="text-white">{total}</span></span>)}
             </div>
           </div>
         ) : null}

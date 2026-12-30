@@ -46,7 +46,7 @@ export function HeroBracket() {
     if (!play || !final) return;
     const timer = window.setTimeout(() => {
       const box = root.current?.querySelector(".hb-final__sides")?.getBoundingClientRect();
-      if (box && box.top < window.innerHeight) fx.burst(box.left + box.width / 2, box.top + box.height / 2, { colors: [FX_COLORS.ice, FX_COLORS.coral, FX_COLORS.apricot], power: 0.8, branches: 8, shards: 22 });
+      if (box && box.top < window.innerHeight) fx.burst(box.left + box.width / 2, box.top + box.height / 2, { colors: [FX_COLORS.blue, FX_COLORS.red, FX_COLORS.amber], power: 0.8, branches: 8, shards: 22 });
     }, 1380);
     return () => window.clearTimeout(timer);
   }, [play, final?.id]);

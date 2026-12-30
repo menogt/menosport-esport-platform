@@ -2,6 +2,8 @@
 
 Four short clips, one per style of game. They are original scenes made for Meno Arena, not recordings of the real games, so no publisher owns any of the footage.
 
+The stills are also the pictures on game posters, tournament cards and media cards, so they should look good on their own: dark, one clear subject, no bright flash across the middle.
+
 | Clip | Style | Used for |
 | --- | --- | --- |
 | `zone` | Battle royale | Free Fire, the end of the intro, the homepage background |
@@ -19,7 +21,11 @@ You need [ffmpeg](https://ffmpeg.org/) installed. From the project folder:
 node scripts/clips/encode.mjs zone "my recording.mp4" 12
 ```
 
-This takes 3.5 seconds starting at second 12 and replaces all six `zone` files. No code changes are needed.
+This takes 3.5 seconds starting at second 12 and replaces all six `zone` files. No code changes are needed. The still is taken from the first frame. To pick a better one, add the length and the second to take it from:
+
+```bash
+node scripts/clips/encode.mjs zone "my recording.mp4" 12 3.5 14.2
+```
 
 - Keep each `-sm.webm` file under about 100 KB. The intro loads them before the site itself, and slow connections feel every extra kilobyte.
 - Pick a moment with one clear action near the middle of the picture. The sides are cropped on phones.

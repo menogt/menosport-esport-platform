@@ -56,7 +56,7 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
   useEffect(() => { setVideoFailed(false); }, [media?.id]);
   const toggleLike = trpc.media.toggleLike.useMutation({
     onSuccess: (result, variables) => {
-      if (result.liked) fx.fromPress({ colors: [FX_COLORS.coral, FX_COLORS.text, FX_COLORS.apricot] });
+      if (result.liked) fx.fromPress({ colors: [FX_COLORS.red, FX_COLORS.text, FX_COLORS.amber] });
       utils.media.byId.setData({ mediaId: variables.mediaId }, current => (current ? { ...current, liked: result.liked, likes: result.likes } : current));
       void utils.media.list.invalidate();
       void utils.games.hub.invalidate();
@@ -83,10 +83,10 @@ function MediaLightbox({ media, onClose, onTag }: { media: MediaCardView | null;
             ) : (item.thumbnailUrl || (item.assetUrl && !isDemoPlaceholderUrl(item.assetUrl) && !videoFailed)) ? (
               <img src={item.thumbnailUrl ?? item.assetUrl ?? undefined} alt={item.title} className="absolute inset-0 h-full w-full object-contain" />
             ) : (
-              <div className="absolute inset-0 grid place-items-center" style={{ background: accent }}>
+              <div className="absolute inset-0 grid place-items-center" style={{ background: `radial-gradient(120% 90% at 50% 110%, color-mix(in srgb, ${accent} 62%, #0a0d0c), color-mix(in srgb, ${accent} 10%, #0a0d0c) 72%)` }}>
                 <div className="text-center">
-                  <p className="font-display text-[96px] font-semibold text-ink/20">{(item.clan?.tag ?? item.kind).slice(0, 3).toUpperCase()}</p>
-                  <p className="text-sm font-medium text-ink">Asset not attached in the demo dataset</p>
+                  <p className="font-display text-[96px] font-semibold text-white/25">{(item.clan?.tag ?? item.kind).slice(0, 3).toUpperCase()}</p>
+                  <p className="text-sm font-medium text-white">Asset not attached in the demo dataset</p>
                 </div>
               </div>
             )}

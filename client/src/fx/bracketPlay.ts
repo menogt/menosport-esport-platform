@@ -30,7 +30,7 @@ export function playBracket(root: HTMLElement, onDone: () => void) {
     ], { duration: CORE_MS + 220, easing: "linear" });
     timers.push(window.setTimeout(() => {
       const box = core.getBoundingClientRect();
-      if (box.top > 0 && box.bottom < window.innerHeight) fx.burst(box.left + box.width / 2, box.top + box.height / 2, { colors: [FX_COLORS.apricot, FX_COLORS.text], power: 0.8, branches: 8, shards: 16 });
+      if (box.top > 0 && box.bottom < window.innerHeight) fx.burst(box.left + box.width / 2, box.top + box.height / 2, { colors: [FX_COLORS.amber, FX_COLORS.text], power: 0.8, branches: 8, shards: 16 });
     }, CORE_MS));
   }
 
@@ -62,7 +62,7 @@ export function playBracket(root: HTMLElement, onDone: () => void) {
   const end = home + (won.length ? deepest * run + 90 : 0);
   if (champion) {
     play(champion, [{ opacity: 0, transform: "scale(2.2)" }, { opacity: 1, transform: "scale(0.94)", offset: 0.7 }, { opacity: 1, transform: "scale(1)" }], { delay: end, duration: 340, easing: "cubic-bezier(0.77, 0, 0.175, 1)" });
-    timers.push(window.setTimeout(() => fx.from(champion, { colors: [FX_COLORS.apricot, FX_COLORS.text, FX_COLORS.mint], power: 1.15, branches: 12, shards: 32 }), end + 230));
+    timers.push(window.setTimeout(() => fx.from(champion, { colors: [FX_COLORS.amber, FX_COLORS.text, FX_COLORS.green], power: 1.15, branches: 12, shards: 32 }), end + 230));
   }
   timers.push(window.setTimeout(onDone, end + 420));
 

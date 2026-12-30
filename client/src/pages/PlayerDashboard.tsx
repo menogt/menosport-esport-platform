@@ -268,7 +268,7 @@ export default function PlayerDashboard() {
                     )}
                   </Panel>
 
-                  <Panel eyebrow="Invites" title={<span>Pending invites{pendingInviteTotal > 0 && <span className="ml-2 rounded-full bg-brand-300 px-1.5 py-0.5 align-middle text-xs font-bold text-ink">{pendingInviteTotal}</span>}</span>}>
+                  <Panel eyebrow="Invites" title={<span>Pending invites{pendingInviteTotal > 0 && <span className="ml-2 rounded-md bg-brand-300 px-1.5 py-0.5 align-middle text-xs font-bold text-ink">{pendingInviteTotal}</span>}</span>}>
                     {teamInvites.isLoading || clanInvites.isLoading ? (
                       <SkeletonBlock className="h-20" />
                     ) : inviteRows === 0 ? (

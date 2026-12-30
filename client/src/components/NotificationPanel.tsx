@@ -47,7 +47,7 @@ export function NotificationPanel({ notifications, onMarkAllRead, onMarkRead, lo
         <div className="flex items-center gap-2">
           <Bell className="h-4 w-4 text-brand-300" />
           <h3 className="font-display text-base font-semibold text-white">Notifications</h3>
-          {unread > 0 && <span className="rounded-full bg-brand-300 px-1.5 py-0.5 text-xs font-bold text-ink">{unread}</span>}
+          {unread > 0 && <span className="rounded-md bg-brand-300 px-1.5 py-0.5 text-xs font-bold text-ink">{unread}</span>}
         </div>
         {onMarkAllRead && unread > 0 && <Button size="sm" variant="ghost" onClick={onMarkAllRead} className="h-8 text-xs text-white/70 hover:text-white"><CheckCheck className="mr-1.5 h-3.5 w-3.5" /> Mark all read</Button>}
       </header>

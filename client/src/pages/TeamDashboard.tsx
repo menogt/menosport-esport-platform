@@ -107,7 +107,7 @@ export default function TeamDashboard() {
               {myTeams.length > 1 && (
                 <div className="flex flex-wrap gap-2">
                   {myTeams.map(team => (
-                    <button key={team.id} type="button" onClick={() => setSelectedId(team.id)} className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors", selectedId === team.id ? "border-brand-300 bg-brand-300 text-ink" : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white")}>
+                    <button key={team.id} type="button" onClick={() => setSelectedId(team.id)} className={cn("flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-bold transition-colors", selectedId === team.id ? "border-brand-300 bg-brand-300 text-ink" : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white")}>
                       <span>{team.tag}</span><span className="hidden sm:inline">· {team.name}</span><span className="opacity-60">· {team.myRole}</span>
                     </button>
                   ))}
@@ -318,7 +318,7 @@ function InviteDialog({ teamId, open, onClose, canLead, onDone }: { teamId: numb
   const [message, setMessage] = useState("");
   const invite = trpc.teams.invite.useMutation({
     onSuccess: async result => {
-      fx.fromPress({ colors: [FX_COLORS.mint, FX_COLORS.text] });
+      fx.fromPress({ colors: [FX_COLORS.green, FX_COLORS.text] });
       if (result.invitee.id) toast.success("Invite sent", { description: `${result.invitee.name ?? "The player"} has been notified on Meno Arena.` });
       else toast.success("Invite saved", { description: `${result.invitee.email} has no account yet, and we don't send emails. Tell them to sign up with that address and the invite will be waiting.`, duration: 12000 });
       setTarget(""); setMessage("");
@@ -423,7 +423,7 @@ function LinkClanDialog({ teamId, open, onClose, clans, onDone }: { teamId: numb
   const link = trpc.teams.linkClan.useMutation({
     onSuccess: async result => {
       if (result.linked) celebrate({ tone: "join", title: `Linked to ${result.clan.name}`, detail: "The team now carries the clan tag." });
-      else { fx.fromPress({ colors: [FX_COLORS.mint, FX_COLORS.text] }); toast.success(`Request sent to ${result.clan.name}`, { description: "The clan's managers will approve or decline the request." }); }
+      else { fx.fromPress({ colors: [FX_COLORS.green, FX_COLORS.text] }); toast.success(`Request sent to ${result.clan.name}`, { description: "The clan's managers will approve or decline the request." }); }
       await onDone();
       onClose();
     },

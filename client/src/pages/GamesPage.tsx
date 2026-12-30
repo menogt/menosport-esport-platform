@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { GAMES } from "@shared/games";
 import PublicLayout from "@/components/site/PublicLayout";
 import { PageHeading } from "@/components/site/Primitives";
-import { GameField } from "@/components/arena/GameField";
+import { GameArt } from "@/components/arena/GameArt";
 import { gameStyle } from "@/lib/gameTheme";
 import { trpc } from "@/lib/trpc";
 import { DealGrid } from "@/fx/DealGrid";
@@ -27,7 +27,7 @@ export default function GamesPage() {
             const live = counts.get(game.slug);
             return (
               <Link key={game.slug} href={`/games/${game.slug}`} data-tilt="" className="poster field-host" style={gameStyle(game.slug)}>
-                <GameField game={game.slug} />
+                <GameArt game={game.slug} play="hover" />
                 <h3>{game.name}</h3>
                 <p>{game.genre} on {game.platform === "PC" ? "PC" : game.platform.toLowerCase()}, {game.teamSize} a side</p>
                 <p className="!mt-1">{live ? `${count(live.tournamentCount, "tournament")}, ${count(live.teamCount, "team")}${live.liveCount ? `, ${live.liveCount} live` : ""}` : games.isError ? "Counts are unavailable right now" : "\u00a0"}</p>

@@ -17,7 +17,7 @@ export function PointerFx() {
 
     const onDown = (event: PointerEvent) => {
       if (event.button !== 0 || !(event.target as Element | null)?.closest?.("a, button, [role=tab], label:has(input)")) return;
-      fx.hit(event.clientX, event.clientY, (event.target as Element).closest(".btn--main, [data-slot=button]") ? FX_COLORS.apricot : FX_COLORS.text);
+      fx.hit(event.clientX, event.clientY, (event.target as Element).closest(".btn--main, [data-slot=button]") ? FX_COLORS.amber : FX_COLORS.text);
     };
     const onMove = (event: PointerEvent) => {
       const card = (event.target as Element | null)?.closest?.<HTMLElement>("[data-tilt]") ?? null;

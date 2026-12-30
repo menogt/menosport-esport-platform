@@ -26,7 +26,7 @@ export function ClanEmblem({ clan, size = "md", index = 0, className }: { clan: 
   const tone = ACCENTS[index % ACCENTS.length];
   const sizes = { sm: "h-9 w-9 text-sm", md: "h-14 w-14 text-lg", lg: "h-20 w-20 text-2xl", xl: "h-28 w-28 text-4xl" };
   return (
-    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden font-display font-extrabold leading-none text-ink", sizes[size], className)} style={{ clipPath: "polygon(50% 0%, 100% 18%, 100% 62%, 50% 100%, 0% 62%, 0% 18%)", background: clan.logoUrl ? "var(--arena-bg)" : tone }}>
+    <span className={cn("relative grid shrink-0 place-items-center overflow-hidden font-display font-extrabold leading-none text-white before:absolute before:inset-[3px] before:-z-10 before:bg-arena-panel before:[clip-path:inherit] isolate", sizes[size], className)} style={{ clipPath: "polygon(50% 0%, 100% 18%, 100% 62%, 50% 100%, 0% 62%, 0% 18%)", background: clan.logoUrl ? "var(--arena-bg)" : `linear-gradient(160deg, ${tone}, color-mix(in srgb, ${tone} 30%, #0a0d0c))` }}>
       {clan.logoUrl ? <img src={clan.logoUrl} alt={clan.name} className="h-full w-full object-cover" loading="lazy" /> : clan.tag.slice(0, 3)}
     </span>
   );

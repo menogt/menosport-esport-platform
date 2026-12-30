@@ -40,7 +40,7 @@ export function SocialLinksRow({ socials, className }: { socials: Record<string,
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
       {entries.map(entry => (
-        <a key={entry.key} href={entry.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/70 transition-colors hover:border-brand-300/40 hover:text-brand-200">
+        <a key={entry.key} href={entry.url} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-3 py-1 text-xs text-white/70 transition-colors hover:border-brand-300/40 hover:text-brand-200">
           {entry.key === "youtube" ? <Youtube className="h-3 w-3" /> : <Globe className="h-3 w-3" />}
           {entry.label}
         </a>
@@ -52,7 +52,7 @@ export function SocialLinksRow({ socials, className }: { socials: Record<string,
 export function LineupLockBadge({ lockedAt, className }: { lockedAt: Date | string | null | undefined; className?: string }) {
   const locked = Boolean(lockedAt);
   return (
-    <span className={cn("inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-bold", locked ? "border-orange-300/40 bg-orange-300/10 text-orange-200" : "border-brand-300/40 bg-brand-300/10 text-brand-200", className)}>
+    <span className={cn("inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-bold", locked ? "border-orange-300/40 bg-orange-300/10 text-orange-200" : "border-brand-300/40 bg-brand-300/10 text-brand-200", className)}>
       {locked ? <Lock className="h-3 w-3" /> : <LockOpen className="h-3 w-3" />}
       {locked ? "Lineup locked" : "Lineup open"}
     </span>

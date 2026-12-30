@@ -6,6 +6,7 @@ import PublicLayout from "@/components/site/PublicLayout";
 import { EmptyState, ErrorNotice, Panel, SkeletonBlock, Stat } from "@/components/site/Primitives";
 import { ClanEmblem } from "@/components/cards/ClanCard";
 import { TeamCard } from "@/components/cards/TeamCard";
+import { GameArt } from "@/components/arena/GameArt";
 import { GameThumb } from "@/components/GameThumb";
 import { Button } from "@/components/ui/button";
 import { LineupLockBadge, PersonAvatar, RoleBadge, SocialLinksRow, compactNumber, formatDate, parseClanSlug } from "@/components/orgs/OrgShared";
@@ -25,7 +26,7 @@ export default function ClanProfilePage() {
   const clanQuery = trpc.clans.byId.useQuery(lookup ?? { tag: "-" }, { enabled: Boolean(lookup), retry: false });
 
   const refresh = () => Promise.all([utils.clans.byId.invalidate(), utils.clans.directory.invalidate(), utils.clans.leaderboard.invalidate()]);
-  const follow = trpc.clans.follow.useMutation({ onSuccess: async () => { fx.fromPress({ colors: [FX_COLORS.apricot, FX_COLORS.text, FX_COLORS.mint] }); toast.success("Following clan"); await refresh(); }, onError: error => toast.error("Could not follow", { description: error.message }) });
+  const follow = trpc.clans.follow.useMutation({ onSuccess: async () => { fx.fromPress({ colors: [FX_COLORS.amber, FX_COLORS.text, FX_COLORS.green] }); toast.success("Following clan"); await refresh(); }, onError: error => toast.error("Could not follow", { description: error.message }) });
   const unfollow = trpc.clans.unfollow.useMutation({ onSuccess: async () => { toast.message("Unfollowed clan"); await refresh(); }, onError: error => toast.error("Could not unfollow", { description: error.message }) });
 
   if (!lookup || (clanQuery.error && clanQuery.error.data?.code === "NOT_FOUND")) {
@@ -71,8 +72,8 @@ export default function ClanProfilePage() {
 
   return (
     <PublicLayout>
-      <section className="relative isolate overflow-hidden bg-arena-panel">
-        {clan.bannerUrl ? <img src={clan.bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" /> : null}
+      <section className="relative isolate overflow-hidden bg-arena-deep">
+        {clan.bannerUrl ? <img src={clan.bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" /> : games[0] ? <span className="header-art"><GameArt game={games[0]} play="visible" /></span> : null}
         <div className="page-shell py-12 md:py-16">
           <Link href="/clans" className="inline-flex items-center gap-2 text-xs text-white/70 hover:text-brand-300"><ArrowLeft className="h-3.5 w-3.5" /> Clan directory</Link>
           <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
@@ -81,7 +82,7 @@ export default function ClanProfilePage() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-white/70">
                   <span className="text-sm text-white/80">{[clan.tag, clan.region ?? "Global", clan.foundedYear ? `since ${clan.foundedYear}` : null].filter(Boolean).join(", ")}</span>
-                  {clan.verified ? <span className="inline-flex items-center gap-1 rounded-full border border-brand-300/40 bg-brand-300/10 px-2 py-0.5 text-brand-200"><BadgeCheck className="h-3 w-3" />Verified org</span> : <span className="rounded-full border border-white/10 px-2 py-0.5 text-white/70">Unverified</span>}
+                  {clan.verified ? <span className="inline-flex items-center gap-1 rounded-md border border-brand-300/40 bg-brand-300/10 px-2 py-0.5 text-brand-200"><BadgeCheck className="h-3 w-3" />Verified org</span> : <span className="rounded-md border border-white/10 px-2 py-0.5 text-white/70">Unverified</span>}
                 </div>
                 <h1 className="mt-3 text-5xl font-extrabold leading-[0.9] text-white md:text-7xl">{clan.name}</h1>
                 {clan.bio && <p className="mt-3 max-w-xl text-sm leading-7 text-white/70">{clan.bio}</p>}
@@ -124,7 +125,7 @@ export default function ClanProfilePage() {
                       <div className="mt-2 flex flex-wrap items-center gap-2 px-1">
                         <LineupLockBadge lockedAt={team.lineupLockedAt} />
                         {team.roster.length ? team.roster.map(member => (
-                          <span key={member.userId} className="inline-flex items-center gap-1.5 rounded-full border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white/70">
+                          <span key={member.userId} className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/[0.04] px-2 py-1 text-xs text-white/70">
                             <PersonAvatar name={member.name} avatarUrl={member.avatarUrl} className="h-5 w-5 rounded-full text-xs" />
                             {member.handle ?? member.name}
                             {member.role === "captain" && <span className="text-brand-300">C</span>}

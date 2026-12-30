@@ -25,5 +25,5 @@ export function flyInto(source: Element | null | undefined, target: Element | nu
     ],
     { duration: 620, fill: "forwards" },
   );
-  window.setTimeout(() => { copy.remove(); fx.burst(tx, ty, { colors: [FX_COLORS.apricot, FX_COLORS.text], power: 0.45, branches: 6, shards: 12 }); }, 600);
+  window.setTimeout(() => { copy.remove(); fx.burst(tx, ty, { colors: [FX_COLORS.amber, FX_COLORS.text], power: 0.45, branches: 6, shards: 12 }); }, 600);
 }

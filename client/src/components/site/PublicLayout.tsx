@@ -1,3 +1,4 @@
+import { BrandMark } from "@/components/BrandMark";
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "wouter";
 import { Menu, X } from "lucide-react";
@@ -14,12 +15,7 @@ export const PUBLIC_NAV = [
 ] as const;
 
 export function Logo() {
-  return (
-    <Link href="/" className="brand-mark" aria-label="Meno Arena home">
-      <img src="/logo.svg" alt="" width={34} height={34} />
-      <span className="brand-mark__type">Meno Arena</span>
-    </Link>
-  );
+  return <BrandMark />;
 }
 
 export function SiteHeader({ actions }: { actions?: ReactNode }) {

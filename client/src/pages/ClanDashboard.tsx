@@ -102,7 +102,7 @@ export default function ClanDashboard() {
               {myClans.length > 1 && (
                 <div className="flex flex-wrap gap-2">
                   {myClans.map(clan => (
-                    <button key={clan.id} type="button" onClick={() => setSelectedId(clan.id)} className={cn("flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-colors", selectedId === clan.id ? "border-brand-300 bg-brand-300 text-ink" : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white")}>
+                    <button key={clan.id} type="button" onClick={() => setSelectedId(clan.id)} className={cn("flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-bold transition-colors", selectedId === clan.id ? "border-brand-300 bg-brand-300 text-ink" : "border-white/10 bg-white/[0.03] text-white/65 hover:border-white/25 hover:text-white")}>
                       <span>{clan.tag}</span><span className="hidden sm:inline">· {clan.name}</span><span className="opacity-60">· {clan.myRole}</span>
                     </button>
                   ))}
@@ -349,7 +349,7 @@ function ClanInviteDialog({ clanId, open, onClose, linkedTeamIds, myTeams, onDon
   const [role, setRole] = useState<ClanRole>("member");
   const [message, setMessage] = useState("");
   const invite = trpc.clans.invite.useMutation({
-    onSuccess: async () => { fx.fromPress({ colors: [FX_COLORS.mint, FX_COLORS.text] }); toast.success("Invite sent"); setTeamChoice(""); setTeamIdInput(""); setStaffTarget(""); setMessage(""); await onDone(); onClose(); },
+    onSuccess: async () => { fx.fromPress({ colors: [FX_COLORS.green, FX_COLORS.text] }); toast.success("Invite sent"); setTeamChoice(""); setTeamIdInput(""); setStaffTarget(""); setMessage(""); await onDone(); onClose(); },
     onError: describeError("Invite failed"),
   });
   const availableTeams = myTeams.filter(team => !team.hasClan && !linkedTeamIds.includes(team.id));
@@ -374,7 +374,7 @@ function ClanInviteDialog({ clanId, open, onClose, linkedTeamIds, myTeams, onDon
   return (
     <OverlayCard open={open} onClose={onClose} eyebrow="Invite" title={mode === "team" ? "Bring a team under the banner" : "Add staff to the organisation"}>
       <div className="flex gap-2">
-        {(["team", "staff"] as const).map(option => <button key={option} type="button" onClick={() => setMode(option)} className={cn("rounded-full border px-3 py-1.5 text-xs font-bold transition-colors", mode === option ? "border-brand-300 bg-brand-300 text-ink" : "border-white/10 bg-white/[0.03] text-white/65 hover:text-white")}>{option === "team" ? "Team" : "Staff"}</button>)}
+        {(["team", "staff"] as const).map(option => <button key={option} type="button" onClick={() => setMode(option)} className={cn("rounded-md border px-3 py-1.5 text-xs font-bold transition-colors", mode === option ? "border-brand-300 bg-brand-300 text-ink" : "border-white/10 bg-white/[0.03] text-white/65 hover:text-white")}>{option === "team" ? "Team" : "Staff"}</button>)}
       </div>
       <form className="mt-4 space-y-4" onSubmit={submit}>
         {mode === "team" ? (

@@ -55,7 +55,7 @@ export function NotificationBell({ userId, className }: { userId: number; classN
       <PopoverTrigger asChild>
         <button type="button" aria-label={count ? `Notifications, ${count} unread` : "Notifications"} className={cn("relative grid h-9 w-9 shrink-0 place-items-center rounded-xl border border-white/10 bg-white/[0.04] text-white/70 transition-colors hover:bg-white/[0.08] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-300", className)}>
           <Bell key={rings} className={cn("h-4 w-4", rings > 0 && "bell-ring")} />
-          {count > 0 && <span key={count} className="bell-count absolute -right-1 -top-1 min-w-[18px] rounded-full bg-brand-300 px-1 py-px text-center text-xs font-bold leading-4 text-ink">{count > 99 ? "99+" : count}</span>}
+          {count > 0 && <span key={count} className="bell-count absolute -right-1 -top-1 min-w-[18px] rounded-md bg-brand-300 px-1 py-px text-center text-xs font-bold leading-4 text-ink">{count > 99 ? "99+" : count}</span>}
         </button>
       </PopoverTrigger>
       <PopoverContent align="start" sideOffset={10} className="w-[min(92vw,380px)] border-0 bg-transparent p-0 shadow-none">

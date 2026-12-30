@@ -1,7 +1,7 @@
 import { Eye, Heart, Play, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import type { MediaKind } from "@shared/arena";
-import { GameField } from "@/components/arena/GameField";
+import { GameArt } from "@/components/arena/GameArt";
 import { gameStyle } from "@/lib/gameTheme";
 import { cn } from "@/lib/utils";
 
@@ -49,7 +49,7 @@ export function MediaVideoCard({ media, onOpen, onLike, className }: { media: Me
         <img src={media.thumbnailUrl} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
         <div className="absolute inset-0" style={{ ...gameStyle(media.game), background: "var(--game-field)" }}>
-          <GameField game={media.game} className="absolute inset-0 h-full w-full" />
+          <GameArt game={media.game} />
         </div>
       )}
       {isVideo && media.assetUrl && <video src={media.assetUrl} muted loop playsInline preload="none" className="absolute inset-0 h-full w-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100" onMouseEnter={event => void event.currentTarget.play().catch(() => undefined)} onMouseLeave={event => event.currentTarget.pause()} />}

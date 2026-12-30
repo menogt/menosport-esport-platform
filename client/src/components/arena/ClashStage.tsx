@@ -24,7 +24,7 @@ export function ClashStage({ home, away, homeScore, awayScore, winnerTeamId, pla
       stage.dataset.play = "true";
       timer = window.setTimeout(() => {
         const box = stage.getBoundingClientRect();
-        fx.burst(box.left + box.width / 2, box.top + box.height / 2, { colors: [FX_COLORS.ice, FX_COLORS.coral, FX_COLORS.text], power: 0.9, branches: 10, shards: 26 });
+        fx.burst(box.left + box.width / 2, box.top + box.height / 2, { colors: [FX_COLORS.blue, FX_COLORS.red, FX_COLORS.text], power: 0.9, branches: 10, shards: 26 });
       }, delay + 270);
     }, "0px");
     return () => { cancel(); window.clearTimeout(timer); };

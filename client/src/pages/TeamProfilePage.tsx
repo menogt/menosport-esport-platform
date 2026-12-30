@@ -9,6 +9,7 @@ import { EmptyState, ErrorNotice, Panel, SkeletonBlock, Stat } from "@/component
 import { TeamAvatar } from "@/components/cards/TeamCard";
 import { MatchCard, type MatchCardView } from "@/components/cards/MatchCard";
 import { ClanTagBadge } from "@/components/ClanTagBadge";
+import { GameArt } from "@/components/arena/GameArt";
 import { GameThumb } from "@/components/GameThumb";
 import { StatusPill } from "@/components/StatusPill";
 import { Button } from "@/components/ui/button";
@@ -84,8 +85,8 @@ export default function TeamProfilePage() {
 
   return (
     <PublicLayout>
-      <section className="relative isolate overflow-hidden bg-arena-panel">
-        {team.bannerUrl ? <img src={team.bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" /> : null}
+      <section className="relative isolate overflow-hidden bg-arena-deep">
+        {team.bannerUrl ? <img src={team.bannerUrl} alt="" className="absolute inset-0 -z-10 h-full w-full object-cover opacity-35" /> : <span className="header-art"><GameArt game={team.game} play="visible" /></span>}
         <div className="page-shell py-12 md:py-16">
           <Link href="/teams" className="inline-flex items-center gap-2 text-xs text-white/70 hover:text-brand-300"><ArrowLeft className="h-3.5 w-3.5" /> Team directory</Link>
           <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-end md:justify-between">

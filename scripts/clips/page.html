@@ -1,11 +1,26 @@
 <!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}</style>
 <script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
 <script type="module">
-import * as THREE from "three"; import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"; import { RenderPass } from "three/addons/postprocessing/RenderPass.js"; import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"; import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import * as THREE from "three"; import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"; import { RenderPass } from "three/addons/postprocessing/RenderPass.js"; import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"; import { OutputPass } from "three/addons/postprocessing/OutputPass.js"; import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 const W = 960, H = 540, q = new URLSearchParams(location.search);
 const { build } = await import("/scenes/" + q.get("s") + ".js");
 const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
-const S = build(W / H), rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }), C = new EffectComposer(R, rt); C.addPass(new RenderPass(S.scene, S.camera)); C.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), S.bloom ?? 0.55, 0.6, 0.92)); C.addPass(new OutputPass());
+/*
+ * Night. Every scene keeps its own shapes and action, but the daylight goes: a dark sky, haze that
+ * swallows the distance, one hard light from behind, and a grade that pulls everything towards one hue.
+ * Muzzle flashes, tracers and visors stay in full colour, so they carry the picture.
+ */
+const LOOK = {
+  zone: { sky: "#1a0d05", haze: "#2a1406", near: 40, far: 330, fill: 0.34, key: 0.62, keyColor: "#ff9a3c", low: "#040403", mid: "#a8480a", high: "#ffd9a0" },
+  hold: { sky: "#2a070b", haze: "#5a0f18", near: 10, far: 58, fill: 0.5, key: 0.8, keyColor: "#ff6a55", low: "#050304", mid: "#b01322", high: "#ffd9cc" },
+  lane: { sky: "#03100c", haze: "#04211a", near: 20, far: 90, fill: 0.34, key: 0.5, keyColor: "#7dffd6", low: "#020504", mid: "#067a58", high: "#d2ffee" },
+  point: { sky: "#061426", haze: "#0d3358", near: 12, far: 74, fill: 0.55, key: 0.85, keyColor: "#8fd0ff", low: "#020407", mid: "#0f66b8", high: "#dcf2ff" },
+};
+const look = LOOK[q.get("s")];
+const S = build(W / H); S.scene.background = new THREE.Color(look.sky); S.scene.fog = new THREE.Fog(look.haze, look.near, look.far);
+S.scene.traverse(o => { if (o.isHemisphereLight) o.intensity *= look.fill; if (o.isDirectionalLight) { o.intensity *= look.key; o.color.set(look.keyColor); o.position.set(-o.position.x, o.position.y * 0.62, -Math.abs(o.position.z) * 1.5); } if (o.material?.emissiveIntensity && o.material.emissive?.getHex()) o.material.emissiveIntensity *= 0.18; });
+const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, low: { value: new THREE.Color(look.low).convertLinearToSRGB() }, mid: { value: new THREE.Color(look.mid).convertLinearToSRGB() }, high: { value: new THREE.Color(look.high).convertLinearToSRGB() } }, vertexShader: "varying vec2 v; void main(){ v = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }", fragmentShader: "varying vec2 v; uniform sampler2D tDiffuse; uniform vec3 low, mid, high; void main(){ vec3 c = texture2D(tDiffuse, v).rgb; float l = dot(c, vec3(0.3, 0.59, 0.11)); l = smoothstep(0.02, 0.98, l); vec3 g = l < 0.5 ? mix(low, mid, l * 2.0) : mix(mid, high, l * 2.0 - 1.0); float s = max(c.r, max(c.g, c.b)); float hot = smoothstep(0.72, 1.0, s) * smoothstep(0.25, 0.7, s - min(c.r, min(c.g, c.b))); gl_FragColor = vec4(mix(g, c, 0.16 + 0.7 * hot), 1.0); }" });
+const rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }), C = new EffectComposer(R, rt); C.addPass(new RenderPass(S.scene, S.camera)); C.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), (S.bloom ?? 0.55) * 1.5, 0.6, 0.92)); C.addPass(new OutputPass()); C.addPass(grade);
 const c = document.createElement("canvas"); c.width = W; c.height = H; document.body.append(c); const x = c.getContext("2d");
 window.shot = async (t, sub, fps, type = "image/jpeg") => { for (let i = 0; i < sub; i++) { S.update(t + (i / sub) * (0.55 / fps)); C.render(); x.globalAlpha = 1 / (i + 1); x.drawImage(R.domElement, 0, 0); } x.globalAlpha = 1; x.save(); S.hud?.(x, W, H, t); x.restore(); return c.toDataURL(type, 0.95).split(",")[1]; };
 window.dur = S.duration; window.ready = true;

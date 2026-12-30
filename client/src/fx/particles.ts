@@ -154,7 +154,7 @@ export type BurstOptions = { colors?: readonly string[]; power?: number; branche
 
 export const fx = {
   /** Wires and fragments thrown out from a point. */
-  burst(x: number, y: number, { colors = [FX_COLORS.apricot, FX_COLORS.text], power = 1, branches = 9, shards = 22 }: BurstOptions = {}) {
+  burst(x: number, y: number, { colors = [FX_COLORS.amber, FX_COLORS.text], power = 1, branches = 9, shards = 22 }: BurstOptions = {}) {
     if (reducedMotion()) return;
     const reach = Math.min(window.innerWidth, 900) * 0.3 * power;
     for (let i = 0; i < branches; i++) branch(x, y, (i % 4) as 0 | 1 | 2 | 3, pick(colors), reach * random(0.7, 1.2), i * 14);
@@ -166,7 +166,7 @@ export const fx = {
     if (!element || reducedMotion()) return;
     const box = element.getBoundingClientRect();
     if (!box.width || box.bottom < 0 || box.top > window.innerHeight) return;
-    const color = options.colors?.[0] ?? FX_COLORS.apricot;
+    const color = options.colors?.[0] ?? FX_COLORS.amber;
     add({
       born: performance.now(),
       life: 560,

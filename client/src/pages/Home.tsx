@@ -4,10 +4,11 @@ import { Check } from "lucide-react";
 import { FORMAT_LABELS, TOURNAMENT_STATUS_LABELS, formatCents, ordinal, type TournamentStatus } from "@shared/arena";
 import { findGame } from "@shared/games";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { LogoMark } from "@/components/Logo";
 import { SiteFooter, SiteHeader } from "@/components/site/PublicLayout";
 import { ErrorNotice, SkeletonBlock } from "@/components/site/Primitives";
 import { Clip } from "@/components/arena/Clip";
-import { GameField } from "@/components/arena/GameField";
+import { GameArt } from "@/components/arena/GameArt";
 import { GameWorlds } from "@/components/arena/GameWorlds";
 import { HeroBracket } from "@/components/arena/HeroBracket";
 import { SlotMeter } from "@/components/arena/SlotMeter";
@@ -71,7 +72,7 @@ function Fixtures() {
               return (
                 <li className="fixture field-host" key={row.id} style={gameStyle(row.game)}>
                   <time className="fixture__date" dateTime={starts.toISOString()}><b>{starts.getDate()}</b><span>{starts.toLocaleDateString([], { month: "long" })}</span></time>
-                  <span className="fixture__art" style={{ background: "var(--game-field)" }}><GameField game={row.game} /></span>
+                  <span className="fixture__art" style={{ background: "var(--game-field)" }}><GameArt game={row.game} /></span>
                   <div className="min-w-0">
                     <h3><Link href={`/tournaments/${row.id}`}>{row.name}</Link></h3>
                     <p>{row.status === "live" ? <span className="live-tag mr-2">Live</span> : `${TOURNAMENT_STATUS_LABELS[row.status]}. `}{findGame(row.game)?.name ?? row.game}, {FORMAT_LABELS[row.format].toLowerCase()}</p>
@@ -191,12 +192,13 @@ function LastSlot() {
   useEffect(() => (locked || !ref.current ? undefined : whenSeen(ref.current, () => setLocked(true), "0px 0px -40% 0px")), [locked]);
   return (
     <section className="last-slot" ref={ref} data-locked={locked}>
+      <LogoMark className="last-slot__mask" />
       <div className="page-shell last-slot__inner">
         <h2>There is still a slot with your name on it.</h2>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M8 5V95M8 50H100" /></svg>
         <div className="last-slot__slot">
           <p>{isAuthenticated ? "Finish your player card so captains can find you and invite you." : "Create a player card, join a team or start one, and enter your first bracket."}</p>
-          {isAuthenticated ? <Link href="/profile" className="btn btn--ink">Open your profile</Link> : <Link href="/register" className="btn btn--ink">Create an account</Link>}
+          {isAuthenticated ? <Link href="/profile" className="btn btn--main">Open your profile</Link> : <Link href="/register" className="btn btn--main">Create an account</Link>}
         </div>
       </div>
     </section>

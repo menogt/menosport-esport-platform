@@ -5,46 +5,48 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Meno Arena | Esports tournaments</title>
     <meta name="description" content="Enter esports tournaments with your team, follow live brackets, and run your own events for Mobile Legends, Valorant, Free Fire and Call of Duty: Mobile." />
-    <meta name="theme-color" content="#002e23" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <meta name="theme-color" content="#0a0d0c" />
     <!-- Not render-blocking: the intro has to paint before the fonts have arrived. -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@600;700;800&family=Onest:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'" />
-    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gemunu+Libre:wght@600;700;800&family=Onest:wght@400;500;600;700&display=swap" /></noscript>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/logo.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta property="og:title" content="Meno Arena | Esports tournaments" />
     <meta property="og:description" content="Enter with your team, play your matches, and watch the bracket move." />
     <meta property="og:type" content="website" />
-    <meta property="og:image" content="/logo.svg" />
+    <meta property="og:image" content="https://meno-arena.vercel.app/social.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
     <style>
       /* First paint, before any script or stylesheet has arrived. */
-      html { background: #002e23; }
+      html { background: #0a0d0c; }
       html.intro-on, html.intro-on body { overflow: hidden; }
       .boot { min-height: 100dvh; display: grid; place-items: center; }
       .boot svg { animation: boot 1.1s cubic-bezier(0.77, 0, 0.175, 1) infinite alternate; }
       @keyframes boot { from { transform: scale(0.86); } to { transform: scale(1); } }
       .intro-on .boot { display: none; }
 
-      #intro { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #002219; contain: strict; }
+      #intro { position: fixed; inset: 0; z-index: 200; overflow: hidden; background: #050706; contain: strict; }
       #intro[hidden] { display: none; }
       #intro * { box-sizing: border-box; }
-      .in-panel { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; visibility: hidden; background: #093e31; }
+      .in-panel { position: absolute; inset: 0; overflow: hidden; transform-origin: 0 0; visibility: hidden; background: #131816; }
       .in-panel video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: in-drift 5s linear infinite alternate; }
       /* A slow push-in, so a slot is alive even while it only has a still. */
       @keyframes in-drift { from { scale: 1; } to { scale: 1.09; } }
       /* A fine screen texture, so a small clip reads as footage when it fills the screen. */
-      #intro::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(0 28 20 / 0.2) 0 1px, transparent 1px 3px); }
+      #intro::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgb(5 7 6 / 0.2) 0 1px, transparent 1px 3px); }
       .in-wires { position: absolute; inset: 0; width: 100%; height: 100%; }
-      .in-wires path { fill: none; stroke: #fdb85b; stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: in-draw 620ms cubic-bezier(0.77, 0, 0.175, 1) 260ms forwards; }
-      .in-wires .in-slot { stroke: #92e2b7; stroke-width: 2; opacity: 0.55; animation-duration: 700ms; animation-delay: 620ms; }
+      .in-wires path { fill: none; stroke: #ffa31a; stroke-width: 4; stroke-dasharray: 1; stroke-dashoffset: 1; animation: in-draw 620ms cubic-bezier(0.77, 0, 0.175, 1) 260ms forwards; }
+      .in-wires .in-slot { stroke: #eef3f0; stroke-width: 2; opacity: 0.3; animation-duration: 700ms; animation-delay: 620ms; }
       @keyframes in-draw { to { stroke-dashoffset: 0; } }
-      .in-core { position: absolute; left: 50%; top: 50%; width: 88px; height: 88px; margin: -44px; animation: in-core 520ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
+      .in-core { position: absolute; left: 50%; top: 50%; width: 128px; height: 128px; margin: -64px; animation: in-core 520ms cubic-bezier(0.23, 1, 0.32, 1) backwards; }
       .in-core svg { display: block; width: 100%; height: 100%; animation: boot 700ms cubic-bezier(0.77, 0, 0.175, 1) 700ms infinite alternate; }
+      /* The eyes light up once the wires have left the mask. */
+      .in-core .eyes { animation: in-eyes 900ms linear 300ms backwards; }
+      @keyframes in-eyes { 0%, 30%, 44% { fill: #2a1a05; } 36%, 60%, 100% { fill: #ffa31a; } 72% { fill: #fff3d6; } }
       @keyframes in-core { from { opacity: 0; transform: rotate(-90deg) scale(0.4); } }
       .in-half { position: absolute; inset: 0; width: 100%; height: 100%; }
-      .in-skip { position: absolute; z-index: 2; right: 20px; bottom: 20px; min-height: 44px; padding: 0 20px; border: 1px solid rgb(242 249 240 / 0.5); border-radius: 6px; background: rgb(0 28 20 / 0.72); color: #f2f9f0; font: 600 15px Onest, system-ui, sans-serif; cursor: pointer; }
-      .in-skip:focus-visible { outline: 2px solid #fdb85b; outline-offset: 3px; }
+      .in-skip { position: absolute; z-index: 2; right: 20px; bottom: 20px; min-height: 44px; padding: 0 20px; border: 1px solid rgb(226 238 232 / 0.5); border-radius: 6px; background: rgb(5 7 6 / 0.72); color: #eef3f0; font: 600 15px Onest, system-ui, sans-serif; cursor: pointer; }
+      .in-skip:focus-visible { outline: 2px solid #ffa31a; outline-offset: 3px; }
     </style>
   </head>
 
@@ -55,7 +57,7 @@
       <div class="in-panel"><video muted loop playsinline></video></div>
       <div class="in-panel"><video muted loop playsinline></video></div>
       <svg class="in-wires" aria-hidden="true"></svg>
-      <div class="in-core"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="10" fill="#fdb85b"/><path d="M14 52V17H50V52M32 17V38" fill="none" stroke="#001c14" stroke-width="9"/></svg></div>
+      <div class="in-core"><svg viewBox="0 0 100 100" aria-hidden="true"><path d="M50 31L13 2L17 34L46 54L50 58Z" fill="#f6f9f7"/><path d="M13 2L5 14L5 42L15 73L31 97L34 66L17 34Z" fill="#c3cec9"/><path d="M50 58L46 54L43 63L50 95Z" fill="#8d9a94"/><path d="M50 31L87 2L83 34L54 54L50 58Z" fill="#b3bfb9"/><path d="M87 2L95 14L95 42L85 73L69 97L66 66L83 34Z" fill="#7a8781"/><path d="M50 58L54 54L57 63L50 95Z" fill="#56625c"/><path class="eyes" d="M19 40L43 57L41 64L32 58ZM81 40L57 57L59 64L68 58Z" fill="#ffa31a"/></svg></div>
       <button type="button" class="in-skip">Skip intro</button>
     </div>
     <script>
@@ -168,7 +170,7 @@
           var sides = seam.map(function (shape) {
             var c = document.createElement("canvas"), g = c.getContext("2d");
             c.className = "in-half"; c.width = W * ratio; c.height = H * ratio; c.style.clipPath = "polygon(" + shape + ")";
-            g.fillStyle = "#002219"; g.fillRect(0, 0, c.width, c.height);
+            g.fillStyle = "#050706"; g.fillRect(0, 0, c.width, c.height);
             if (filled && pw) { var s = drift * Math.max(c.width / pw, c.height / ph), w = pw * s, h = ph * s; g.drawImage(picture, (c.width - w) / 2, (c.height - h) / 2, w, h); }
             root.appendChild(c); return c;
           });
@@ -194,7 +196,7 @@
         setTimeout(function () { if (!over) reveal(); }, 14000);
       })();
     </script>
-    <div id="root"><div class="boot"><svg viewBox="0 0 64 64" width="72" height="72" role="img" aria-label="Loading Meno Arena"><rect width="64" height="64" rx="10" fill="#fdb85b"/><path d="M14 52V17H50V52M32 17V38" fill="none" stroke="#001c14" stroke-width="9"/></svg></div></div>
+    <div id="root"><div class="boot"><svg viewBox="0 0 100 100" width="108" height="108" role="img" aria-label="Loading Meno Arena"><path d="M50 31L13 2L17 34L46 54L50 58Z" fill="#f6f9f7"/><path d="M13 2L5 14L5 42L15 73L31 97L34 66L17 34Z" fill="#c3cec9"/><path d="M50 58L46 54L43 63L50 95Z" fill="#8d9a94"/><path d="M50 31L87 2L83 34L54 54L50 58Z" fill="#b3bfb9"/><path d="M87 2L95 14L95 42L85 73L69 97L66 66L83 34Z" fill="#7a8781"/><path d="M50 58L54 54L57 63L50 95Z" fill="#56625c"/><path class="eyes" d="M19 40L43 57L41 64L32 58ZM81 40L57 57L59 64L68 58Z" fill="#ffa31a"/></svg></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

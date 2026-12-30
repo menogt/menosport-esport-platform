@@ -7,8 +7,8 @@ export function GameThumb({ game, size = "sm", className }: { game: string | nul
   const definition = findGame(game);
   return (
     <span
-      className={cn("inline-grid shrink-0 place-items-center overflow-hidden rounded-md font-display font-bold leading-none text-ink", size === "sm" ? "h-6 min-w-11 px-1.5 text-sm" : "h-10 min-w-14 px-2 text-lg", className)}
-      style={{ background: gameTheme(game).field }}
+      className={cn("inline-grid shrink-0 place-items-center overflow-hidden rounded-md font-display font-bold leading-none", size === "sm" ? "h-6 min-w-11 px-1.5 text-sm" : "h-10 min-w-14 px-2 text-lg", className)}
+      style={{ background: gameTheme(game).field, color: gameTheme(game).accent }}
       title={definition?.name ?? game ?? undefined}
     >
       {definition?.shortName ?? (game ?? "??").slice(0, 2).toUpperCase()}

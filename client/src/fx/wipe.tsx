@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useBrowserLocation, useSearch, type BrowserLocationHook } from "wouter/use-browser-location";
+import { LogoMark } from "@/components/Logo";
 import { gameTheme } from "@/lib/gameTheme";
 import { reducedMotion, setCover } from "./motion";
 
@@ -31,14 +32,14 @@ export function PageWipe() {
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-    const [left, right, seam, core] = Array.from(root.children) as HTMLElement[];
+    const [left, right, seam, core] = Array.from(root.children) as (HTMLElement | SVGElement)[];
     let busy = false;
     play = (path, go) => {
       if (busy) return go();
       busy = true;
       setCover("wipe", true);
       const slug = path.match(/^\/games\/([\w-]+)/)?.[1];
-      root.style.setProperty("--wipe", slug ? gameTheme(slug).field : "var(--arena-accent)");
+      root.style.setProperty("--wipe", slug ? gameTheme(slug).line : "var(--arena-accent)");
       root.dataset.on = "";
       const ease = "cubic-bezier(0.77, 0, 0.175, 1)";
       const out = "cubic-bezier(0.23, 1, 0.32, 1)";
@@ -65,5 +66,5 @@ export function PageWipe() {
     };
     return () => { play = null; };
   }, []);
-  return <div ref={ref} className="wipe" aria-hidden="true"><i /><i /><i /><img src="/logo.svg" alt="" /></div>;
+  return <div ref={ref} className="wipe" aria-hidden="true"><i /><i /><i /><LogoMark /></div>;
 }
