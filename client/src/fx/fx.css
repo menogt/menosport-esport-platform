@@ -35,15 +35,18 @@
 .wipe i:nth-child(2) { clip-path: polygon(56% 0, 100% 0, 100% 100%, 44% 100%); background: var(--arena-panel); transform: translateX(101%); }
 .wipe i:nth-child(3) { clip-path: polygon(55.7% 0, 56.3% 0, 44.3% 100%, 43.7% 100%); background: var(--wipe); opacity: 0; transform: none; }
 
+.wipe img { position: absolute; left: 50%; top: 50%; width: 84px; height: 84px; margin: -42px; opacity: 0; }
+
 /* ---------- Full-screen moments ---------- */
-.moment { --tone: var(--arena-accent); position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; overflow: hidden; cursor: pointer; animation: moment-out 260ms var(--ease-in-out) 1860ms forwards; }
+/* No box of its own, so the slabs can sit under the particle canvas (z 95) and the words over it. */
+.moment { --tone: var(--arena-accent); display: contents; }
 .moment[data-tone="join"] { --tone: var(--color-mint); }
 .moment[data-tone="lock"] { --tone: var(--arena-home); }
 .moment[data-tone="live"], .moment[data-tone="loss"] { --tone: var(--arena-away); }
-.moment__slab { position: absolute; inset: 0; }
+.moment__slab { position: fixed; inset: 0; z-index: 80; cursor: pointer; }
 .moment__slab--top { clip-path: polygon(0 0, 100% 0, 100% 44%, 0 56%); background: var(--arena-deep); animation: moment-top 230ms cubic-bezier(0.77, 0, 0.175, 1) backwards, moment-top-out 300ms var(--ease-in-out) 1820ms forwards; }
 .moment__slab--bottom { clip-path: polygon(0 56%, 100% 44%, 100% 100%, 0 100%); background: var(--tone); animation: moment-bottom 230ms cubic-bezier(0.77, 0, 0.175, 1) backwards, moment-bottom-out 300ms var(--ease-in-out) 1820ms forwards; }
-.moment__text { position: relative; width: min(1100px, calc(100% - 40px)); padding: 26px 32px 24px; background: var(--arena-bg); text-align: center; transform: rotate(-2deg); animation: moment-shake 260ms linear 230ms backwards; }
+.moment__text { position: fixed; left: 50%; top: 50%; z-index: 96; translate: -50% -50%; cursor: pointer; width: min(1100px, calc(100% - 40px)); padding: 26px 32px 24px; background: var(--arena-bg); text-align: center; transform: rotate(-2deg); animation: moment-shake 260ms linear 230ms backwards, moment-out 220ms var(--ease-in-out) 1800ms forwards; }
 .moment__title { font-family: var(--font-display); font-size: clamp(44px, 9vw, 124px); font-weight: 800; line-height: 0.88; color: var(--tone); text-wrap: balance; }
 .moment__detail { margin-top: 12px; font-size: clamp(16px, 1.6vw, 21px); color: var(--arena-text); }
 @keyframes moment-top { from { transform: translateY(-101%); } }
@@ -51,7 +54,7 @@
 @keyframes moment-top-out { to { transform: translateY(-101%); } }
 @keyframes moment-bottom-out { to { transform: translateY(101%); } }
 @keyframes moment-shake { from { opacity: 0; } 1% { opacity: 1; } 20% { transform: rotate(-2deg) translate(9px, -6px); } 45% { transform: rotate(-2deg) translate(-7px, 5px); } 70% { transform: rotate(-2deg) translate(4px, -2px); } }
-@keyframes moment-out { to { opacity: 0; } }
+@keyframes moment-out { to { opacity: 0; transform: rotate(-2deg) scaleY(0.05); } }
 
 /* ---------- The bracket ---------- */
 .bk-scroll { overflow-x: auto; padding: 6px 4px 12px; }
@@ -104,6 +107,7 @@
 .clash__side--open { background: var(--arena-lift); color: var(--arena-muted); }
 .clash__side--lost .score, .clash__side--lost .clash__name { opacity: 0.62; }
 .clash__team { display: grid; gap: 12px; max-width: 40%; }
+.clash__side--lost .clash__team { max-width: 33%; }
 .clash__side--away .clash__team { justify-items: end; }
 .clash__logo { width: 52px; height: 52px; border-radius: var(--radius-xl); object-fit: cover; }
 .clash__name { font-family: var(--font-display); font-size: clamp(24px, 3.4vw, 46px); font-weight: 700; line-height: 0.94; overflow-wrap: anywhere; }
@@ -132,9 +136,12 @@
 .clash-dialog > [data-slot="dialog-close"] { z-index: 2; top: -52px; right: 0; display: grid; place-items: center; width: 40px; height: 40px; border-radius: var(--radius-xl); background: var(--arena-ink); color: var(--arena-text); opacity: 1; }
 @keyframes foot-drop { from { opacity: 0; transform: perspective(700px) rotateX(-90deg); } }
 @media (max-width: 680px) {
-  .clash { min-height: 250px; }
+  .clash { --lean: 3%; min-height: 250px; }
+  .clash[data-winner="home"] { --cut: 53%; }
+  .clash[data-winner="away"] { --cut: 47%; }
   .clash__side { padding: 18px 16px 14px; }
-  .clash__team { max-width: 44%; }
+  .clash__team { max-width: 41%; }
+  .clash__name { font-size: 22px; }
   .clash__center { min-width: 60px; height: 48px; font-size: 28px; }
 }
 
@@ -258,7 +265,7 @@
 .field-host:focus-visible .banner-scene--card { clip-path: polygon(0 0, 116% 0, 100% 100%, -16% 100%); }
 .pcard { position: relative; width: min(340px, 100%); overflow: hidden; border-radius: var(--radius-3xl); background: var(--game-field, var(--arena-lift)); color: var(--arena-text); animation: pcard-turn 560ms var(--ease-out); }
 .pcard[data-game] { color: var(--arena-ink); }
-.pcard__art { position: relative; height: 230px; overflow: hidden; color: var(--arena-muted); }
+.pcard__art { position: relative; height: 190px; overflow: hidden; color: var(--arena-muted); }
 .pcard__body { display: grid; gap: 4px; padding: 20px 22px 22px; font-size: 16px; font-weight: 500; }
 .pcard__handle { margin-bottom: 4px; font-family: var(--font-display); font-size: 38px; font-weight: 800; line-height: 0.95; overflow-wrap: anywhere; }
 @keyframes pcard-turn { from { opacity: 0; transform: perspective(900px) rotateY(-100deg); } }

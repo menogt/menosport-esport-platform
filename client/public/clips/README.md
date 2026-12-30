@@ -1,0 +1,30 @@
+# Gameplay clips
+
+Four short clips, one per style of game. They are original scenes made for Meno Arena, not recordings of the real games, so no publisher owns any of the footage.
+
+| Clip | Style | Used for |
+| --- | --- | --- |
+| `zone` | Battle royale | Free Fire, the end of the intro, the homepage background |
+| `hold` | Tactical shooter | Valorant, the sign-in page |
+| `lane` | Five on five arena | Mobile Legends |
+| `point` | Objective shooter | Call of Duty: Mobile |
+
+Each clip has five files: `name.webm` and `name.mp4` (960 × 540, 30 frames a second), `name-sm.webm` and `name-sm.mp4` (480 × 270, 24 frames a second, used by the intro) and `name.webp` (a still, 640 × 360).
+
+## Use your own recordings
+
+You need [ffmpeg](https://ffmpeg.org/) installed. From the project folder:
+
+```bash
+node scripts/clips/encode.mjs zone "my recording.mp4" 12
+```
+
+This takes 3.5 seconds starting at second 12 and replaces all five `zone` files. No code changes are needed.
+
+- Keep each `-sm.webm` file under about 100 KB. The intro waits for them, and slow connections feel every extra kilobyte.
+- Pick a moment with one clear action near the middle of the picture. The sides are cropped on phones.
+- Check the game publisher's rules on using footage before publishing a real recording.
+
+## Change the original scenes
+
+The scenes live in `scripts/clips/scenes`. In `scripts/clips`, run `npm install`, then `node render.mjs peek zone` for a quick look, or `node render.mjs film zone` for the full video in `scripts/clips/out`. Then run `encode.mjs` on that video.

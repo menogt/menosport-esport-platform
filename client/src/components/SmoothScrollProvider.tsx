@@ -13,6 +13,12 @@ export function resetScroll() {
   else window.scrollTo(0, 0);
 }
 
+/** Glides until the element sits in the middle of the screen. */
+export function scrollToMiddle(element: HTMLElement) {
+  if (active) active.scrollTo(element, { offset: (element.offsetHeight - window.innerHeight) / 2, duration: 0.5 });
+  else element.scrollIntoView({ block: "center" });
+}
+
 /** Eased wheel scrolling, kept in step with GSAP ScrollTrigger. Off when the visitor prefers reduced motion. */
 export default function SmoothScrollProvider({ children }: PropsWithChildren) {
   useEffect(() => {

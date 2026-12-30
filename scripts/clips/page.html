@@ -1,0 +1,12 @@
+<!doctype html><meta charset="utf-8"><style>body{margin:0;background:#000}</style>
+<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from "three"; import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js"; import { RenderPass } from "three/addons/postprocessing/RenderPass.js"; import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js"; import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+const W = 960, H = 540, q = new URLSearchParams(location.search);
+const { build } = await import("/scenes/" + q.get("s") + ".js");
+const R = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); R.setSize(W, H); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.15;
+const S = build(W / H), rt = new THREE.WebGLRenderTarget(W, H, { samples: 4, type: THREE.HalfFloatType }), C = new EffectComposer(R, rt); C.addPass(new RenderPass(S.scene, S.camera)); C.addPass(new UnrealBloomPass(new THREE.Vector2(W, H), S.bloom ?? 0.55, 0.6, 0.92)); C.addPass(new OutputPass());
+const c = document.createElement("canvas"); c.width = W; c.height = H; document.body.append(c); const x = c.getContext("2d");
+window.shot = async (t, sub, fps, type = "image/jpeg") => { for (let i = 0; i < sub; i++) { S.update(t + (i / sub) * (0.55 / fps)); C.render(); x.globalAlpha = 1 / (i + 1); x.drawImage(R.domElement, 0, 0); } x.globalAlpha = 1; x.save(); S.hud?.(x, W, H, t); x.restore(); return c.toDataURL(type, 0.95).split(",")[1]; };
+window.dur = S.duration; window.ready = true;
+</script>

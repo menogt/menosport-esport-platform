@@ -4,6 +4,7 @@ import { ChevronDown, RotateCcw, Trophy } from "lucide-react";
 import type { BracketKind, MatchStatus, TournamentFormat } from "@shared/arena";
 import { ClanTagBadge } from "@/components/ClanTagBadge";
 import { MatchClash } from "@/components/arena/MatchClash";
+import { scrollToMiddle } from "@/components/SmoothScrollProvider";
 import { playBracket } from "@/fx/bracketPlay";
 import { dealFromCore, useDeal } from "@/fx/deal";
 import { FX_COLORS, reducedMotion, whenSeen } from "@/fx/motion";
@@ -170,11 +171,14 @@ function placeIn(root: HTMLElement, element: HTMLElement) {
   return { left: x, right: x + element.offsetWidth, middle: y + element.offsetHeight / 2 };
 }
 
+const CORE_CARD = '[data-side="core"] [data-match]';
+
 /** Rounds laid out around the final, with a wire from every match to the slot its winner takes. */
 function WiredRounds({ section, highlightTeamId, link, trace, onOpen }: { section: Section; highlightTeamId?: number | null; link: boolean; trace: Trace; onOpen?: OpenMatch }) {
   const scroller = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const moved = useRef(false);
+  const replaying = useRef(false);
   const [wires, setWires] = useState<Wire[]>([]);
   const [state, setState] = useState<"waiting" | "playing" | "done">(() => (reducedMotion() ? "done" : "waiting"));
   const rounds = useMemo(() => arrangeRounds(section.columns), [section]);
@@ -215,14 +219,28 @@ function WiredRounds({ section, highlightTeamId, link, trace, onOpen }: { sectio
 
   useEffect(() => {
     if (state !== "waiting" || !ready || !ref.current) return;
-    return whenSeen(ref.current, () => setState("playing"), "0px 0px -30% 0px");
+    const start = () => setState("playing");
+    // The show starts at the final, so wait for that, unless it is so far down that the panel would look empty.
+    const core = ref.current.querySelector<HTMLElement>(CORE_CARD);
+    if (core && (replaying.current || placeIn(ref.current, core).middle < window.innerHeight * 0.6)) return whenSeen(core, start, "-10% 0px -10% 0px");
+    return whenSeen(ref.current, start, "0px 0px -30% 0px");
   }, [state, ready]);
 
   useLayoutEffect(() => {
     if (state === "playing" && ref.current) return playBracket(ref.current, () => setState("done"));
   }, [state]);
 
-  const replay = useCallback(() => setState("waiting"), []);
+  const replay = useCallback(() => {
+    const core = ref.current?.querySelector<HTMLElement>(CORE_CARD);
+    if (core) {
+      const box = core.getBoundingClientRect();
+      if (box.top < 80 || box.bottom > window.innerHeight) scrollToMiddle(core);
+      const side = scroller.current;
+      if (side && ref.current) { const at = placeIn(ref.current, core); side.scrollLeft = (at.left + at.right - side.clientWidth) / 2; }
+    }
+    replaying.current = true;
+    setState("waiting");
+  }, []);
 
   return (
     <div className="relative">

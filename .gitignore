@@ -112,3 +112,11 @@ temp/
 # Manus version file (auto-generated, not part of source)
 client/public/__manus__/version.json
 .project-config.json
+
+# Documents that must stay on this computer (the repository is public)
+documents/private/*
+!documents/private/README.md
+
+# Clip renderer output
+scripts/clips/out/
+scripts/clips/package-lock.json

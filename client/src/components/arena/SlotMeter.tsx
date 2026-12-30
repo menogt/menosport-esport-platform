@@ -1,5 +1,5 @@
-import { useRef, type CSSProperties } from "react";
-import { useInView } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { reducedMotion, whenSeen } from "@/fx/motion";
 import { cn } from "@/lib/utils";
 
 const MAX_PIPS = 16;
@@ -7,7 +7,8 @@ const MAX_PIPS = 16;
 /** Team slots taken in a tournament: one pip per slot, or a bar for big fields. */
 export function SlotMeter({ taken, total, className }: { taken: number; total: number; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
-  const inView = useInView(ref, { once: true, margin: "0px 0px -10% 0px" });
+  const [inView, setInView] = useState(reducedMotion);
+  useEffect(() => (inView || !ref.current ? undefined : whenSeen(ref.current, () => setInView(true), "0px 0px -10% 0px")), [inView]);
   const filled = Math.min(Math.max(taken, 0), total);
   return (
     <div ref={ref} className={cn("slots", className)} data-in={inView}>

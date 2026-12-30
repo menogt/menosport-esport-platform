@@ -511,7 +511,7 @@ export function AuthShell({ children, aside }: { children: ReactNode; aside?: Re
           <div className="auth-scene" aria-hidden="true"><Clip name="hold" /></div>
           <BrandMark className="relative" />
           <div className="relative max-w-xl">
-            <h1 className="text-6xl font-extrabold leading-[0.88] text-white xl:text-8xl"><SliceText>Your next series starts here.</SliceText></h1>
+            <h1 className={`font-extrabold leading-[0.88] text-white ${aside ? "text-5xl xl:text-6xl" : "text-6xl xl:text-8xl"}`}><SliceText>Your next series starts here.</SliceText></h1>
             {aside ? <div className="mt-8">{aside}</div> : <><p className="mt-6 max-w-md text-lg leading-8 text-white/75">Your roster, your matches and your results, in one place.</p>
             <ul className="mt-8 grid max-w-md gap-3 text-sm text-white/70">
               <li className="flex items-center gap-3"><span className="grid h-7 w-7 place-items-center rounded-lg bg-brand-300/10 text-brand-300"><AtSign className="h-3.5 w-3.5" /></span>A username that follows you into every bracket.</li>

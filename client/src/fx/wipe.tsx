@@ -31,7 +31,7 @@ export function PageWipe() {
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-    const [left, right, seam] = Array.from(root.children) as HTMLElement[];
+    const [left, right, seam, core] = Array.from(root.children) as HTMLElement[];
     let busy = false;
     play = (path, go) => {
       if (busy) return go();
@@ -41,24 +41,29 @@ export function PageWipe() {
       root.style.setProperty("--wipe", slug ? gameTheme(slug).field : "var(--arena-accent)");
       root.dataset.on = "";
       const ease = "cubic-bezier(0.77, 0, 0.175, 1)";
+      const out = "cubic-bezier(0.23, 1, 0.32, 1)";
       left!.animate([{ transform: "translateX(-101%)" }, { transform: "none" }], { duration: CLOSE_MS, easing: ease, fill: "forwards" });
       right!.animate([{ transform: "translateX(101%)" }, { transform: "none" }], { duration: CLOSE_MS, easing: ease, fill: "forwards" });
       // Timers rather than animation events: a hidden tab must still navigate.
       window.setTimeout(() => {
         go();
-        seam!.animate([{ transform: "scaleY(0)", opacity: 1 }, { transform: "scaleY(1)", opacity: 1, offset: 0.5 }, { transform: "scaleY(1)", opacity: 0 }], { duration: 300, easing: "ease-out" });
+        // The emblem locks onto the seam and stays there for as long as the next page takes.
+        core!.animate([{ opacity: 0, transform: "rotate(-90deg) scale(2.2)" }, { opacity: 1, transform: "rotate(0deg) scale(1)" }], { duration: 200, easing: out, fill: "forwards" });
+        seam!.animate([{ transform: "scaleY(0)", opacity: 1 }, { transform: "scaleY(1)", opacity: 1 }], { duration: 160, easing: out, fill: "forwards" });
         const closedAt = performance.now();
         const open = () => {
           if (document.querySelector("[data-page-loading]") && performance.now() - closedAt < MAX_WAIT_MS) return void window.setTimeout(open, 60);
           setCover("wipe", false);
+          core!.animate([{ opacity: 0, transform: "rotate(45deg) scale(1.8)" }], { duration: 240, easing: out, fill: "forwards" });
+          seam!.animate([{ opacity: 0 }], { duration: 160, easing: out, fill: "forwards" });
           left!.animate([{ transform: "none" }, { transform: "translateX(-101%)" }], { duration: OPEN_MS, easing: ease, fill: "forwards" });
           right!.animate([{ transform: "none" }, { transform: "translateX(101%)" }], { duration: OPEN_MS, easing: ease, fill: "forwards" });
           window.setTimeout(() => { delete root.dataset.on; busy = false; }, OPEN_MS);
         };
-        window.setTimeout(open, 90);
+        window.setTimeout(open, 120);
       }, CLOSE_MS);
     };
     return () => { play = null; };
   }, []);
-  return <div ref={ref} className="wipe" aria-hidden="true"><i /><i /><i /></div>;
+  return <div ref={ref} className="wipe" aria-hidden="true"><i /><i /><i /><img src="/logo.svg" alt="" /></div>;
 }

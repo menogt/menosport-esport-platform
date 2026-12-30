@@ -1,49 +1,39 @@
 # Meno Arena
 
-Meno Arena is a premium esports tournament operations platform. Phase 1 delivers
-the public competition experience and role-based dashboard prototypes using a
-coherent in-memory dataset, with a production-ready data model documented for a
-future Supabase/PostgreSQL backend.
+An esports tournament platform: sign-ups, brackets, match rooms, teams, clans, media, a store and an admin console.
 
-## Phase 1 surface
+Live site: https://meno-arena.vercel.app
 
-- Premium responsive homepage with featured events, live matches, games, team rankings, sponsors, and platform metrics
-- Tournament directory, detailed tournament pages, registration flow, check-in control, standings, rules, and prize information
-- Responsive single-elimination bracket and individual match rooms
-- Team directory and detailed organization profiles with rosters and match history
-- Player, team-captain, and admin dashboard interfaces
-- Typed demo data and documented database/RLS/realtime migration plan
+## Run it
 
-All interactive actions are intentionally sandboxed UI demonstrations in this
-phase. They update the current browser session but do not persist to a backend.
-
-## Run locally
-
-Requirements: Node.js 22.13 or newer and npm.
+You need Node.js 22.13 or newer.
 
 ```bash
-npm install
-npm run dev
+npx pnpm@9.15.9 install
+npx pnpm@9.15.9 dev
 ```
 
-Open the local URL printed by the development server. To validate a production
-build:
+Open http://localhost:3000. Without database settings the site shows built-in demo data. To use a real database, set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY` and `SUPABASE_SERVICE_ROLE_KEY` in a `.env` file, which Git ignores.
 
-```bash
-npm run build
-```
+| Command | What it does |
+| --- | --- |
+| `pnpm check` | Checks the types |
+| `pnpm test` | Runs the tests |
+| `pnpm build` | Builds the site and the server function |
+| `pnpm seed` | Loads demo data into the database. Not for the live one |
 
-## Project map
+## Where things are
 
-- `app/` — routes, metadata, and global visual system
-- `components/` — reusable competition and dashboard components
-- `lib/types.ts` — domain contracts
-- `lib/data.ts` — coherent Phase 1 demo dataset and lookup helpers
-- `docs/DATA_MODEL_PLAN.md` — planned Supabase/PostgreSQL schema, RLS, storage, realtime, and rollout path
+| Folder | Contents |
+| --- | --- |
+| `client/src/pages` | One file per page |
+| `client/src/components` | Shared parts, such as the bracket and the cards |
+| `client/src/fx` | Animations and effects |
+| `client/public/clips` | Gameplay clips |
+| `server` | The API: routers, domain rules and the bracket engine |
+| `shared` | Types and game lists used by both sides |
+| `supabase/migrations` | Database changes, in order |
+| `scripts` | Seeding, the clip tools and build checks |
+| `documents` | Handoffs, SQL to run, release notes and planning |
 
-## Next backend milestone
-
-The recommended Phase 2 sequence is authentication and profiles, team lifecycle
-and invitations, transactional tournament registration/check-in, then admin
-operations and realtime notifications. The complete relational plan is in
-`docs/DATA_MODEL_PLAN.md`.
+Every push to `main` is published by Vercel. Start with the newest file in [documents/handoffs](documents/handoffs).

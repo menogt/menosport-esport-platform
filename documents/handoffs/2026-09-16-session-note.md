@@ -1,6 +1,6 @@
 # Session note - 16 September 2026
 
-Where the client build stopped. Read this after `MENO_ARENA_HANDOVER.docx` section 5 and `docs/CLIENT_BRIEF.md`.
+Where the client build stopped. Read this after `MENO_ARENA_HANDOVER.docx` section 5 and `documents/planning/CLIENT_BRIEF.md`.
 
 ## State of the working tree (branch feat/full-platform-backend, nothing committed this session)
 
