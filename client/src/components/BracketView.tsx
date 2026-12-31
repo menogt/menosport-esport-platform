@@ -10,6 +10,7 @@ import { playBracket } from "@/fx/bracketPlay";
 import { dealFromCore, useDeal } from "@/fx/deal";
 import { FX_COLORS, reducedMotion, whenSeen } from "@/fx/motion";
 import { fx } from "@/fx/particles";
+import { isPlainLeftClick } from "@/lib/bracketTree";
 import { cn } from "@/lib/utils";
 
 export type BracketTeamView = { id: number; name: string; tag: string; logoUrl?: string | null; clan?: { id?: number; name?: string; tag: string; verified?: boolean } | null } | null;
@@ -338,7 +339,19 @@ export function MatchCardCompact({ match, highlightTeamId, link = true, trace, o
       {row("away")}
     </div>
   );
-  return link ? <Link href={`/matches/${match.id}`} onClick={onOpen && (event => { event.preventDefault(); onOpen(match); })} className="block rounded-2xl">{body}</Link> : body;
+  return link ? (
+    <Link
+      href={`/matches/${match.id}`}
+      onClick={onOpen && (event => {
+        if (!isPlainLeftClick(event)) return;
+        event.preventDefault();
+        onOpen(match);
+      })}
+      className="block rounded-2xl"
+    >
+      {body}
+    </Link>
+  ) : body;
 }
 
 function TeamRow({ side, team, score, winner, lost, highlighted, trace }: { side: "home" | "away"; team: BracketTeamView; score: number | null; winner: boolean; lost: boolean; highlighted: boolean; trace?: Trace }) {

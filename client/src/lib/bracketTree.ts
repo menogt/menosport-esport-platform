@@ -57,3 +57,19 @@ export function shortTeamName(name: string, game?: string | null): string {
 
 /** True when `teamId` won `match`, i.e. its wire to the next round is lit. */
 export const wonMatch = (match: TreeMatch, teamId: number | null | undefined) => match.status === "completed" && teamId != null && match.winnerTeamId === teamId;
+
+export type ClickModifiers = {
+  button: number;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  altKey: boolean;
+};
+
+/**
+ * True only for an unmodified primary click. Modified or non-primary clicks
+ * (Ctrl/Cmd/Shift/Alt/middle-click) should let the browser follow the `<Link>`
+ * directly instead of opening the in-page match pop-up.
+ */
+export const isPlainLeftClick = (event: ClickModifiers) =>
+  event.button === 0 && !event.ctrlKey && !event.metaKey && !event.shiftKey && !event.altKey;

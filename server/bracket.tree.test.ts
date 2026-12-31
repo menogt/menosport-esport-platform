@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { finalTree, shortTeamName, wonMatch, type TreeMatch } from "../client/src/lib/bracketTree";
+import { finalTree, isPlainLeftClick, shortTeamName, wonMatch, type TreeMatch } from "../client/src/lib/bracketTree";
 
 const match = (overrides: Partial<TreeMatch> & Pick<TreeMatch, "id">): TreeMatch => ({
   bracket: "winners",
@@ -73,5 +73,21 @@ describe("wonMatch", () => {
     expect(wonMatch(finished, 8)).toBe(false);
     expect(wonMatch(finished, null)).toBe(false);
     expect(wonMatch({ ...finished, status: "live" }, 7)).toBe(false);
+  });
+});
+
+describe("isPlainLeftClick", () => {
+  const base = { button: 0, ctrlKey: false, metaKey: false, shiftKey: false, altKey: false };
+
+  it("returns true for an unmodified primary click", () => {
+    expect(isPlainLeftClick(base)).toBe(true);
+  });
+
+  it("returns false for modified or non-primary clicks so browser navigation works", () => {
+    expect(isPlainLeftClick({ ...base, ctrlKey: true })).toBe(false);
+    expect(isPlainLeftClick({ ...base, metaKey: true })).toBe(false);
+    expect(isPlainLeftClick({ ...base, shiftKey: true })).toBe(false);
+    expect(isPlainLeftClick({ ...base, altKey: true })).toBe(false);
+    expect(isPlainLeftClick({ ...base, button: 1 })).toBe(false);
   });
 });
